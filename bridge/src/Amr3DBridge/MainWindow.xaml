@@ -1,0 +1,35 @@
+<Window x:Class="Amr3DBridge.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Amr3DBridge"
+        Icon="Assets/Amr3DBridge.ico" Title="Amr3D Bridge" Width="1000" Height="780" MinWidth="860" MinHeight="600" WindowStartupLocation="CenterScreen">
+  <Window.Background>
+    <RadialGradientBrush Center="0.15,0" GradientOrigin="0.15,0" RadiusX="1.3" RadiusY="1.3">
+      <GradientStop Color="#3A220A" Offset="0"/><GradientStop Color="#171717" Offset="0.55"/><GradientStop Color="#0B0B0B" Offset="1"/>
+    </RadialGradientBrush>
+  </Window.Background>
+  <Grid Margin="24">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <Grid>
+      <StackPanel>
+        <TextBlock Text="Amr3D Bridge" FontSize="40" FontWeight="Black" Foreground="{StaticResource Fire}">
+          <TextBlock.Effect><DropShadowEffect Color="#F7941D" BlurRadius="14" ShadowDepth="0" Opacity="0.5"/></TextBlock.Effect>
+        </TextBlock>
+        <TextBlock Text="حوّل حتى 4 دراعات PS4 إلى دراعات Xbox 360 على الكمبيوتر" Foreground="{StaticResource Muted}" Margin="2,0,0,0"/>
+      </StackPanel>
+      <Button x:Name="RefreshBtn" Content="🔄  تحديث الدراعات" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0" Padding="18,10" Click="Refresh_Click"/>
+    </Grid>
+    <Border Grid.Row="1" Margin="0,16" CornerRadius="12" Padding="14,9" Background="#99222222" BorderThickness="1" BorderBrush="{StaticResource Edge}">
+      <StackPanel>
+        <TextBlock x:Name="BusStatus" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock x:Name="WarnText" Foreground="#FF8A80" Margin="0,4,0,0" Visibility="Collapsed" Text="⚠ تعذر الوصول لدراع ظاهر للنظام - اضغط «تحديث الدراعات»"/>
+      </StackPanel>
+    </Border>
+    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+      <UniformGrid Columns="2">
+        <local:PlayerCard x:Name="P0" Margin="0,0,8,16"/><local:PlayerCard x:Name="P1" Margin="8,0,0,16"/>
+        <local:PlayerCard x:Name="P2" Margin="0,0,8,16"/><local:PlayerCard x:Name="P3" Margin="8,0,0,16"/>
+      </UniformGrid>
+    </ScrollViewer>
+  </Grid>
+</Window>

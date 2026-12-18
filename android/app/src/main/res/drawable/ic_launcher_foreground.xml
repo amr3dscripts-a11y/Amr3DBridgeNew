@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
+        <!-- controller body -->
+        <path
+            android:fillColor="#E2E8F0"
+            android:pathData="M34,42 L74,42 Q86,42 88,54 L90,72 Q91,80 84,80 Q78,80 74,72 L70,66 L38,66 L34,72 Q30,80 24,80 Q17,80 18,72 L20,54 Q22,42 34,42 Z" />
+        <!-- d-pad -->
+        <path
+            android:fillColor="#0B1220"
+            android:pathData="M34,50 h4 v4 h4 v4 h-4 v4 h-4 v-4 h-4 v-4 h4 z" />
+        <!-- buttons -->
+        <path
+            android:fillColor="#60A5FA"
+            android:pathData="M68,56 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+        <path
+            android:fillColor="#F87171"
+            android:pathData="M76,52 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+        <path
+            android:fillColor="#34D399"
+            android:pathData="M76,60 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    </group>
+</vector>

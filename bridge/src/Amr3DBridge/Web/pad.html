@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Amr3D stick">
+<meta name="theme-color" content="#0b1220">
+<title>Amr3D stick</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1220; overflow: hidden; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  #rotate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center;
+    background: #0b1220; color: #cbd5e1; font: 600 20px system-ui, sans-serif; padding: 24px; z-index: 5; }
+  @media (orientation: portrait) { #rotate { display: flex; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="rotate">لف الموبايل بالعرض عشان الدراع يظهر<br><br>↻</div>
+<script>
+(() => {
+  'use strict';
+  const W = 1000, H = 460;
+  const cv = document.getElementById('c');
+  const g = cv.getContext('2d');
+
+  // ---- bit layout: same as the Android app / bridge (see GamepadDescriptor) ----
+  const BASE = {
+    keys: [
+      { g: 'face', n: '\u25B3', bit: 1 << 3, x: 850, y: 180, r: 42, col: '#34d399' },
+      { g: 'face', n: '\u25A1', bit: 1 << 0, x: 772, y: 250, r: 42, col: '#f472b6' },
+      { g: 'face', n: '\u25CB', bit: 1 << 2, x: 928, y: 250, r: 42, col: '#fb7185' },
+      { g: 'face', n: '\u2715', bit: 1 << 1, x: 850, y: 328, r: 42, col: '#60a5fa' },
+      { g: 'l1', n: 'L1', bit: 1 << 4, rect: [30, 82, 170, 46] },
+      { g: 'r1', n: 'R1', bit: 1 << 5, rect: [800, 82, 170, 46] },
+      { g: 'l2', n: 'L2', bit: 1 << 6, rect: [30, 22, 170, 52], analog: 'l2' },
+      { g: 'r2', n: 'R2', bit: 1 << 7, rect: [800, 22, 170, 52], analog: 'r2' },
+      { g: 'share', n: 'SHARE', bit: 1 << 8, rect: [300, 40, 90, 44] },
+      { g: 'options', n: 'OPTIONS', bit: 1 << 9, rect: [610, 40, 100, 44] },
+      { g: 'l3', n: 'L3', bit: 1 << 10, x: 440, y: 405, r: 28 },
+      { g: 'r3', n: 'R3', bit: 1 << 11, x: 560, y: 405, r: 28 },
+      { g: 'home', n: 'HOME', bit: 1 << 12, x: 500, y: 300, r: 30 },
+      { g: 'touchpad', n: '', bit: 1 << 13, rect: [345, 100, 310, 100], touchpad: true }
+    ],
+    sticks: { l: { x: 300, y: 360, R: 80, g: 'lstick' }, r: { x: 690, y: 360, R: 80, g: 'rstick' } },
+    dpad: { x: 150, y: 235, R: 95, g: 'dpad' },
+    mode: { rect: [30, 395, 190, 48], g: 'mode' }
+  };
+  for (const k of BASE.keys) k.bs = k.rect ? k.rect[3] : k.r;
+  const ITEMS = ['face', 'l1', 'r1', 'l2', 'r2', 'share', 'options', 'l3', 'r3', 'home', 'touchpad', 'lstick', 'rstick', 'dpad', 'mode'];
+  const TITLES = { face: '\u0627\u0644\u0623\u0632\u0631\u0627\u0631 \u0627\u0644\u0623\u0631\u0628\u0639\u0629 \u25B3 \u25CB \u2715 \u25A1', l1: 'L1', r1: 'R1', l2: 'L2', r2: 'R2', share: 'SHARE', options: 'OPTIONS',
+    l3: 'L3', r3: 'R3', home: 'HOME', touchpad: '\u0645\u0631\u0628\u0639 \u0627\u0644\u062d\u0627\u0644\u0629', lstick: '\u0627\u0644\u0639\u0635\u0627 \u0627\u0644\u0634\u0645\u0627\u0644', rstick: '\u0627\u0644\u0639\u0635\u0627 \u0627\u0644\u064a\u0645\u064a\u0646',
+    dpad: 'D-pad', mode: '\u0632\u0631 XBOX 360 / GAMEPAD' };
+  const menuBtn = { x: 500, y: 238, r: 20 };
+  const clone = o => JSON.parse(JSON.stringify(o));
+  let keys, sticks, dpad, modeBtn;
+
+  // ---- layout profiles (saved in this browser) ----
+  let lay = {};                 // item id -> [dx, dy, scale, on(1/0)] in virtual units
+  let profiles = {}, activeName = null, editMode = false, backup = null;
+  try { profiles = JSON.parse(localStorage.getItem('a3d_profiles') || '{}'); activeName = localStorage.getItem('a3d_active') || null; } catch (_) {}
+  const persist = () => { try { localStorage.setItem('a3d_profiles', JSON.stringify(profiles)); if (activeName) localStorage.setItem('a3d_active', activeName); else localStorage.removeItem('a3d_active'); } catch (_) {} };
+  const isOn = id => !(lay[id] && lay[id][3] === 0);
+  const slot = id => lay[id] || (lay[id] = [0, 0, 1, 1]);
+  const cleanLay = o => { const r = {}; for (const id of ITEMS) { const v = o && o[id]; if (Array.isArray(v) && v.length === 4 && v.every(Number.isFinite) && (v[0] || v[1] || v[2] !== 1 || v[3] === 0)) r[id] = [v[0], v[1], Math.min(2, Math.max(0.5, v[2])), v[3] === 0 ? 0 : 1]; } return r; };
+  function scaleRect(o, sc, dx, dy) { const [x, y, w, h] = o.rect; const cx = x + w / 2, cy = y + h / 2, nw = w * sc, nh = h * sc; o.rect = [cx - nw / 2 + dx, cy - nh / 2 + dy, nw, nh]; }
+  function applyLayout() {
+    keys = clone(BASE.keys); sticks = clone(BASE.sticks); dpad = clone(BASE.dpad); modeBtn = clone(BASE.mode);
+    active.clear();
+    for (const id of ITEMS) {
+      const o = lay[id]; if (!o) continue;
+      const [dx, dy, sc] = o; if (!dx && !dy && sc === 1) continue;
+      if (id === 'face') {
+        const f = keys.filter(k => k.g === 'face');
+        const cx = f.reduce((a, k) => a + k.x, 0) / 4, cy = f.reduce((a, k) => a + k.y, 0) / 4;
+        for (const k of f) { k.x = cx + (k.x - cx) * sc + dx; k.y = cy + (k.y - cy) * sc + dy; k.r *= sc; }
+      } else if (id === 'lstick' || id === 'rstick') { const t = id === 'lstick' ? sticks.l : sticks.r; t.R *= sc; t.x += dx; t.y += dy; }
+      else if (id === 'dpad') { dpad.R *= sc; dpad.x += dx; dpad.y += dy; }
+      else if (id === 'mode') scaleRect(modeBtn, sc, dx, dy);
+      else { const k = keys.find(q => q.g === id); if (!k) continue; if (k.rect) scaleRect(k, sc, dx, dy); else { k.r *= sc; k.x += dx; k.y += dy; } }
+    }
+    dirty = true;
+  }
+  function loadProfile(name) { activeName = name; lay = name && profiles[name] ? clone(profiles[name]) : {}; persist(); applyLayout(); }
+  function bounds(id) {
+    if (id === 'face') { const f = keys.filter(k => k.g === 'face'); const x0 = Math.min(...f.map(k => k.x - k.r)), y0 = Math.min(...f.map(k => k.y - k.r)); return [x0, y0, Math.max(...f.map(k => k.x + k.r)) - x0, Math.max(...f.map(k => k.y + k.r)) - y0]; }
+    if (id === 'lstick' || id === 'rstick') { const t = id === 'lstick' ? sticks.l : sticks.r; return [t.x - t.R, t.y - t.R, 2 * t.R, 2 * t.R]; }
+    if (id === 'dpad') return [dpad.x - dpad.R, dpad.y - dpad.R, 2 * dpad.R, 2 * dpad.R];
+    if (id === 'mode') return modeBtn.rect;
+    const k = keys.find(q => q.g === id); return k.rect ? k.rect : [k.x - k.r, k.y - k.r, 2 * k.r, 2 * k.r];
+  }
+
+  // ---- state ----
+  const active = new Map(); // pointerId -> {kind, ref, x, y}
+  let editDrag = null, holdTimer = 0;
+  let dbgErr = '', dbgTouch = 0, dbgSent = 0;
+  addEventListener('error', e => { dbgErr = String(e.message || e); dirty = true; });
+  let pass = false; try { pass = localStorage.getItem('pass') === '1'; } catch (e) {}
+  let color = [59, 130, 246], lastLight = 0, ws = null, dirty = true;
+  let lastSent = '';
+
+  function layout() {
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(innerWidth * dpr);
+    cv.height = Math.round(innerHeight * dpr);
+    const s = Math.min(cv.width / W, cv.height / H);
+    scale = s; ox = (cv.width - W * s) / 2; oy = (cv.height - H * s) / 2;
+    dirty = true;
+  }
+  let scale = 1, ox = 0, oy = 0;
+  function toVirtual(e) { return [(e.clientX * (window.devicePixelRatio || 1) - ox) / scale, (e.clientY * (window.devicePixelRatio || 1) - oy) / scale]; }
+
+  const inRect = (r, x, y, p = 0) => x >= r[0] - p && x <= r[0] + r[2] + p && y >= r[1] - p && y <= r[1] + r[3] + p;
+  const keyHit = (k, x, y) => k.rect ? inRect(k.rect, x, y, 6) : Math.hypot(x - k.x, y - k.y) <= k.r + 6;
+  const inMenu = (x, y) => Math.hypot(x - menuBtn.x, y - menuBtn.y) <= menuBtn.r + 14;
+
+  // ---- input ----
+  function hit(x, y, edit) {
+    const ok = id => edit || isOn(id);
+    for (const s of [sticks.l, sticks.r]) if (ok(s.g) && Math.hypot(x - s.x, y - s.y) <= s.R * (edit ? 1 : 1.3)) return { kind: 'stick', ref: s, id: s.g };
+    const d = Math.hypot(x - dpad.x, y - dpad.y);
+    if (ok('dpad') && d <= dpad.R * (edit ? 1.1 : 1.25) && (edit || d >= dpad.R * 0.15)) return { kind: 'dpad', ref: dpad, id: 'dpad' };
+    if (ok('mode') && inRect(modeBtn.rect, x, y, 6)) return { kind: 'mode', id: 'mode' };
+    for (const k of keys) if (ok(k.g) && keyHit(k, x, y)) return { kind: 'key', ref: k, id: k.g };
+    return null;
+  }
+
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); dbgTouch++; dirty = true;
+    if (modalOpen()) return;
+    const [x, y] = toVirtual(e);
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    if (inMenu(x, y)) {
+      if (editMode) { editMenu(); return; }
+      holdTimer = setTimeout(() => { holdTimer = 0; buzz(25); mainMenu(); }, 450); // long press: avoids opening it by accident
+      active.set(e.pointerId, { kind: 'menu', x, y }); return;
+    }
+    const h = hit(x, y, editMode);
+    if (!h) return;
+    if (editMode) { editDrag = { pid: e.pointerId, id: h.id, sx: x, sy: y, lx: x, ly: y, moved: false }; return; }
+    if (h.kind === 'mode') {
+      pass = !pass; try { localStorage.setItem('pass', pass ? '1' : '0'); } catch (_) {}
+      buzz(20); dirty = true; send(true); return;
+    }
+    active.set(e.pointerId, { kind: h.kind, ref: h.ref, x, y });
+    if (h.kind === 'key') buzz(12);
+    dirty = true; send();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (editDrag && editDrag.pid === e.pointerId) {
+      e.preventDefault();
+      const [x, y] = toVirtual(e);
+      if (!editDrag.moved && Math.hypot(x - editDrag.sx, y - editDrag.sy) > 8) { editDrag.moved = true; editDrag.lx = x; editDrag.ly = y; }
+      else if (editDrag.moved) {
+        const o = slot(editDrag.id); o[0] += x - editDrag.lx; o[1] += y - editDrag.ly; editDrag.lx = x; editDrag.ly = y;
+        applyLayout();
+      }
+      return;
+    }
+    const a = active.get(e.pointerId); if (!a || a.kind === 'menu') return;
+    e.preventDefault();
+    [a.x, a.y] = toVirtual(e); dirty = true; send();
+  });
+  const up = e => {
+    if (editDrag && editDrag.pid === e.pointerId) { const d = editDrag; editDrag = null; if (!d.moved && e.type === 'pointerup') itemDialog(d.id); dirty = true; return; }
+    const a = active.get(e.pointerId);
+    if (a && a.kind === 'menu' && holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
+    if (active.delete(e.pointerId)) { dirty = true; send(); }
+  };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('gesturestart', e => e.preventDefault());
+
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
+
+  // ---- report (9 bytes: 16 button bits, hat, X, Y, Z, Rz, Rx, Ry) ----
+  function stickVal(s) {
+    for (const a of active.values()) if (a.kind === 'stick' && a.ref === s) {
+      let dx = a.x - s.x, dy = a.y - s.y; const m = Math.hypot(dx, dy);
+      if (m > s.R) { dx *= s.R / m; dy *= s.R / m; }
+      return [Math.round(128 + dx / s.R * 127), Math.round(128 + dy / s.R * 127), dx, dy];
+    }
+    return [128, 128, 0, 0];
+  }
+  function hatVal() {
+    for (const a of active.values()) if (a.kind === 'dpad') {
+      const dx = a.x - dpad.x, dy = a.y - dpad.y;
+      if (Math.hypot(dx, dy) < dpad.R * 0.15) return 8;
+      let ang = Math.atan2(dx, -dy) * 180 / Math.PI; if (ang < 0) ang += 360;
+      return Math.round(ang / 45) % 8;
+    }
+    return 8;
+  }
+  function report() {
+    let bits = 0, l2 = 0, r2 = 0;
+    for (const a of active.values()) if (a.kind === 'key') {
+      bits |= a.ref.bit;
+      if (a.ref.analog === 'l2') l2 = 255; if (a.ref.analog === 'r2') r2 = 255;
+    }
+    const L = stickVal(sticks.l), R = stickVal(sticks.r);
+    return new Uint8Array([bits & 255, (bits >> 8) & 255, hatVal() | (pass ? 0x10 : 0), L[0], L[1], R[0], R[1], l2, r2]);
+  }
+  function send(force) {
+    if (!ws || ws.readyState !== 1) return;
+    const r = report(); const k = r.join(',');
+    if (!force && k === lastSent) return;
+    lastSent = k; ws.send(r); dbgSent++;
+  }
+
+  // ---- dialogs (plain DOM over the canvas) ----
+  const css = document.createElement('style');
+  css.textContent = '#md{position:fixed;inset:0;z-index:9;background:rgba(2,6,23,.6);display:none;align-items:center;justify-content:center;font:500 17px system-ui,sans-serif;color:#e2e8f0}' +
+    '#md .box{background:#0f172a;border:1px solid #334155;border-radius:16px;padding:14px 18px;min-width:260px;max-width:70vw;max-height:88vh;overflow:auto;direction:rtl}' +
+    '#md h3{margin:0 0 10px;font-size:18px;color:#fbbf24}#md button{display:block;width:100%;margin:6px 0;padding:11px 12px;border-radius:12px;border:1px solid #334155;background:#17233a;color:#e2e8f0;font:inherit;text-align:right}' +
+    '#md button.on{border-color:#22c55e}#md input[type=range]{width:100%;margin:8px 0}#md label{display:flex;gap:10px;align-items:center;margin:10px 0}';
+  document.head.appendChild(css);
+  const md = document.createElement('div'); md.id = 'md'; document.body.appendChild(md);
+  const modalOpen = () => md.style.display === 'flex';
+  const closeModal = () => { md.style.display = 'none'; md.innerHTML = ''; dirty = true; };
+  md.addEventListener('pointerdown', e => { if (e.target === md) closeModal(); });
+  function modal(title, build) {
+    md.innerHTML = ''; const box = document.createElement('div'); box.className = 'box';
+    const h = document.createElement('h3'); h.textContent = title; box.appendChild(h);
+    build(box); md.appendChild(box); md.style.display = 'flex';
+  }
+  function btn(box, text, fn, on) { const b = document.createElement('button'); b.textContent = text; if (on) b.className = 'on'; b.onclick = () => { closeModal(); fn(); }; box.appendChild(b); }
+  const names = () => Object.keys(profiles);
+  const freshName = () => '\u0645\u0633\u062a\u062e\u062f\u0645 ' + (names().length + 1);
+
+  function mainMenu() {
+    modal('\u0627\u0644\u062a\u062e\u0637\u064a\u0637: ' + (activeName || '\u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a'), box => {
+      btn(box, '\u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a', () => loadProfile(null), !activeName);
+      for (const n of names()) btn(box, n, () => loadProfile(n), n === activeName);
+      btn(box, '\u270E \u062a\u0639\u062f\u064a\u0644 \u0623\u0645\u0627\u0643\u0646 \u0627\u0644\u0623\u0632\u0631\u0627\u0631', () => { backup = clone(lay); editMode = true; dirty = true; });
+      if (activeName) btn(box, '\u0645\u0634\u0627\u0631\u0643\u0629 \u0647\u0630\u0627 \u0627\u0644\u062a\u062e\u0637\u064a\u0637', shareProfile);
+      btn(box, '\u0627\u0633\u062a\u064a\u0631\u0627\u062f \u062a\u062e\u0637\u064a\u0637 \u0645\u0634\u0627\u0631\u064e\u0643\u2026', importProfile);
+      if (activeName) btn(box, '\u062d\u0630\u0641 \u0647\u0630\u0627 \u0627\u0644\u062a\u062e\u0637\u064a\u0637', () => { if (confirm('\u062d\u0630\u0641 \u0022' + activeName + '\u0022\u061f')) { delete profiles[activeName]; loadProfile(null); } });
+      btn(box, '\u0625\u063a\u0644\u0627\u0642', () => {});
+    });
+  }
+  function saveAs() { const n = (prompt('\u0627\u0633\u0645 \u0627\u0644\u062a\u062e\u0637\u064a\u0637', freshName()) || '').trim(); if (n) commit(n); }
+  function commit(n) { profiles[n] = cleanLay(lay); lay = clone(profiles[n]); activeName = n; persist(); editMode = false; applyLayout(); }
+  function editMenu() {
+    modal('\u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u0623\u0645\u0627\u0643\u0646', box => {
+      btn(box, '\u062d\u0641\u0638' + (activeName ? ' \u0641\u064a \u0022' + activeName + '\u0022' : '') + ' \u0648\u062e\u0631\u0648\u062c', () => { if (activeName) commit(activeName); else saveAs(); });
+      btn(box, '\u062d\u0641\u0638 \u0628\u0627\u0633\u0645 \u062c\u062f\u064a\u062f\u2026', saveAs);
+      btn(box, '\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0623\u0645\u0627\u0643\u0646 \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a\u0629', () => { lay = {}; applyLayout(); });
+      btn(box, '\u0625\u0644\u063a\u0627\u0621 (\u062a\u062c\u0627\u0647\u0644 \u0627\u0644\u062a\u0639\u062f\u064a\u0644\u0627\u062a)', () => { lay = backup || {}; editMode = false; applyLayout(); });
+      btn(box, '\u0645\u062a\u0627\u0628\u0639\u0629 \u0627\u0644\u062a\u0639\u062f\u064a\u0644', () => {});
+    });
+  }
+  function itemDialog(id) {
+    modal(TITLES[id], box => {
+      const o = slot(id), lbl = document.createElement('div'), r = document.createElement('input');
+      r.type = 'range'; r.min = 50; r.max = 200; r.value = Math.round(o[2] * 100);
+      const setL = () => lbl.textContent = '\u0627\u0644\u062d\u062c\u0645: ' + r.value + '%';
+      setL(); r.oninput = () => { setL(); o[2] = r.value / 100; applyLayout(); };
+      const lab = document.createElement('label'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = o[3] !== 0;
+      cb.onchange = () => { o[3] = cb.checked ? 1 : 0; dirty = true; };
+      lab.appendChild(cb); lab.appendChild(document.createTextNode('\u0625\u0638\u0647\u0627\u0631 \u0648\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0647\u0630\u0627 \u0627\u0644\u0632\u0631'));
+      box.appendChild(lbl); box.appendChild(r); box.appendChild(lab);
+      btn(box, '\u0645\u0648\u0627\u0641\u0642', () => {});
+      btn(box, '\u0625\u0639\u0627\u062f\u0629 \u0647\u0630\u0627 \u0627\u0644\u0632\u0631 \u0644\u0648\u0636\u0639\u0647', () => { delete lay[id]; applyLayout(); });
+    });
+  }
+  const PREFIX = 'A3DWEB1|';
+  function shareProfile() {
+    const code = PREFIX + activeName.replace(/\|/g, ' ') + '|' + JSON.stringify(cleanLay(lay));
+    if (navigator.share) navigator.share({ text: code }).catch(() => {}); else prompt('\u0627\u0646\u0633\u062e \u0627\u0644\u0643\u0648\u062f \u0648\u0627\u0628\u0639\u062a\u0647', code);
+  }
+  function importProfile() {
+    const t = prompt('\u0627\u0644\u0635\u0642 \u0643\u0648\u062f \u0627\u0644\u062a\u062e\u0637\u064a\u0637 \u0647\u0646\u0627') || '';
+    const at = t.indexOf(PREFIX); if (at < 0) { if (t) alert('\u0627\u0644\u0643\u0648\u062f \u0645\u0634 \u062a\u062e\u0637\u064a\u0637 \u0635\u0627\u0644\u062d'); return; }
+    try {
+      const rest = t.slice(at + PREFIX.length).trim(), i = rest.indexOf('|');
+      let name = (rest.slice(0, i).trim() || freshName()), n = 2; const base = name;
+      const data = cleanLay(JSON.parse(rest.slice(i + 1)));
+      while (profiles[name]) name = base + ' ' + n++;
+      profiles[name] = data; loadProfile(name);
+    } catch (_) { alert('\u0627\u0644\u0643\u0648\u062f \u0645\u0634 \u062a\u062e\u0637\u064a\u0637 \u0635\u0627\u0644\u062d'); }
+  }
+
+  // ---- connection ----
+  function connect() {
+    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); }
+    catch (_) { setTimeout(connect, 1500); return; }
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => { lastSent = ''; send(true); dirty = true; };
+    ws.onmessage = m => {
+      if (typeof m.data === 'string' && m.data[0] === 'L') {
+        const p = m.data.split(',').slice(1).map(Number);
+        if (p.length === 3 && p.every(Number.isFinite)) { color = p; lastLight = Date.now(); dirty = true; }
+      }
+    };
+    ws.onclose = () => { dirty = true; setTimeout(connect, 1000); };
+    ws.onerror = () => { try { ws.close(); } catch (_) {} };
+  }
+  setInterval(() => { send(true); if (Date.now() - lastLight < 3000 !== wasLive) dirty = true; }, 100);
+  let wasLive = false;
+
+  // ---- drawing ----
+  const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+  function rr(x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+  function pressed(k) { for (const a of active.values()) if (a.kind === 'key' && a.ref === k) return true; return false; }
+
+  const faded = (id, fn) => { const off = !isOn(id); if (off && !editMode) return; if (off) g.globalAlpha = 0.3; fn(); g.globalAlpha = 1; };
+
+  function draw() {
+    const live = ws && ws.readyState === 1 && Date.now() - lastLight < 3000;
+    wasLive = live;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = '#0b1220'; g.fillRect(0, 0, cv.width, cv.height);
+    g.setTransform(scale, 0, 0, scale, ox, oy);
+    g.lineWidth = 3; g.textAlign = 'center'; g.textBaseline = 'middle';
+
+    g.fillStyle = live ? rgb(color) : '#334155'; rr(380, 4, 240, 14, 7); g.fill();
+
+    for (const k of keys) faded(k.g, () => {
+      const on = pressed(k);
+      if (k.touchpad) {
+        const [x, y, w, h] = k.rect, u = h / 100;
+        g.fillStyle = on ? '#1e3a5f' : '#0f172a'; g.strokeStyle = '#334155'; rr(x, y, w, h, 18 * u); g.fill(); g.stroke();
+        g.fillStyle = editMode ? '#fbbf24' : (live ? '#94a3b8' : '#fb7185');
+        g.font = '600 ' + 24 * u + 'px system-ui,sans-serif';
+        g.fillText(editMode ? '\u0648\u0636\u0639 \u0627\u0644\u062a\u0639\u062f\u064a\u0644' : 'Amr3D stick', x + w / 2, y + h * 0.4);
+        g.font = '500 ' + 18 * u + 'px system-ui,sans-serif';
+        g.fillText(editMode ? '\u0627\u0633\u062d\u0628 \u0644\u0644\u0646\u0642\u0644\u060c \u0627\u0636\u063a\u0637 \u0644\u0644\u062d\u062c\u0645/\u0627\u0644\u0625\u062e\u0641\u0627\u0621' : (live ? (pass ? 'GAMEPAD' : 'Xbox 360') : '\u062c\u0627\u0631\u064d \u0627\u0644\u0627\u062a\u0635\u0627\u0644\u2026'), x + w / 2, y + h * 0.75);
+        return;
+      }
+      g.fillStyle = on ? '#334e68' : '#17233a'; g.strokeStyle = on ? '#e2e8f0' : '#3b4a63';
+      if (k.rect) rr(...k.rect, 14); else { g.beginPath(); g.arc(k.x, k.y, k.r, 0, 7); }
+      g.fill(); g.stroke();
+      const cx = k.rect ? k.rect[0] + k.rect[2] / 2 : k.x, cy = k.rect ? k.rect[1] + k.rect[3] / 2 : k.y;
+      const f = (k.rect ? k.rect[3] : k.r) / k.bs;
+      g.fillStyle = k.col || '#e2e8f0';
+      g.font = (k.col ? '700 ' + 38 * f + 'px' : '700 ' + (k.n.length > 4 ? 18 : 22) * f + 'px') + ' system-ui,sans-serif';
+      g.fillText(k.n, cx, cy + 1);
+    });
+
+    faded('dpad', () => {
+      const h = hatVal(), f = dpad.R / 95;
+      g.strokeStyle = '#3b4a63';
+      for (const [i, a] of [[0, 0], [2, 90], [4, 180], [6, 270]]) {
+        g.save(); g.translate(dpad.x, dpad.y); g.rotate(a * Math.PI / 180); g.scale(f, f);
+        const lit = h === i || (h === (i + 1) % 8 && h % 2 === 1) || (h === (i + 7) % 8 && h % 2 === 1);
+        g.fillStyle = lit ? '#334e68' : '#17233a';
+        g.beginPath(); g.moveTo(-26, -20); g.lineTo(-26, -95 * 0.95 + 14); g.quadraticCurveTo(0, -95 * 1.05, 26, -95 * 0.95 + 14);
+        g.lineTo(26, -20); g.closePath(); g.fill(); g.stroke();
+        g.restore();
+      }
+    });
+
+    for (const s of [sticks.l, sticks.r]) faded(s.g, () => {
+      const v = stickVal(s);
+      g.strokeStyle = '#3b4a63'; g.fillStyle = '#101a2e'; g.beginPath(); g.arc(s.x, s.y, s.R, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#475569'; g.strokeStyle = '#94a3b8'; g.beginPath(); g.arc(s.x + v[2], s.y + v[3], s.R * 0.55, 0, 7); g.fill(); g.stroke();
+    });
+
+    faded('mode', () => {
+      const [x, y, w, h] = modeBtn.rect, u = h / 48;
+      g.fillStyle = '#0f172a'; g.strokeStyle = pass ? '#94a3b8' : '#22c55e'; rr(x, y, w, h, 24 * u); g.fill(); g.stroke();
+      g.fillStyle = pass ? '#cbd5e1' : '#4ade80'; g.font = '700 ' + 22 * u + 'px system-ui,sans-serif';
+      g.fillText((pass ? '\u25CB ' : '\u25CF ') + (pass ? 'GAMEPAD' : 'XBOX 360'), x + w / 2, y + h / 2 + 1);
+    });
+
+    // menu button (long press while playing)
+    g.fillStyle = '#17233a'; g.strokeStyle = editMode ? '#fbbf24' : '#3b4a63'; g.beginPath(); g.arc(menuBtn.x, menuBtn.y, menuBtn.r, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#cbd5e1'; for (const dy of [-7, 0, 7]) g.fillRect(menuBtn.x - 9, menuBtn.y + dy - 1.5, 18, 3);
+
+    // status line: connection / touches seen / reports sent / last error
+    g.fillStyle = '#64748b'; g.font = '500 14px system-ui,sans-serif';
+    const st = !ws ? 'none' : ['connecting', 'open', 'closing', 'closed'][ws.readyState];
+    g.fillText('ws: ' + st + '  |  touches: ' + dbgTouch + '  |  sent: ' + dbgSent + (dbgErr ? '  |  ERR: ' + dbgErr : ''), 500, 448);
+
+    if (editMode) {
+      g.setLineDash([8, 6]); g.lineWidth = 2;
+      for (const id of ITEMS) {
+        const b = bounds(id);
+        g.strokeStyle = editDrag && editDrag.id === id ? '#ffffff' : (isOn(id) ? '#fbbf24' : '#64748b');
+        rr(b[0] - 5, b[1] - 5, b[2] + 10, b[3] + 10, 12); g.stroke();
+      }
+      g.setLineDash([]);
+    }
+  }
+
+  function frame() { if (dirty) { dirty = false; draw(); } requestAnimationFrame(frame); }
+  addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 200));
+  loadProfile(activeName && profiles[activeName] ? activeName : null); layout(); connect(); frame();
+})();
+</script>
+</body>
+</html>

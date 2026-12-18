@@ -1,0 +1,36 @@
+<Application x:Class="Amr3DBridge.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+  <Application.Resources>
+    <SolidColorBrush x:Key="Orange" Color="#F7941D"/>
+    <SolidColorBrush x:Key="Cream" Color="#F2EDAE"/>
+    <SolidColorBrush x:Key="Rose" Color="#B9605F"/>
+    <SolidColorBrush x:Key="Muted" Color="#9A9A9A"/>
+    <LinearGradientBrush x:Key="Fire" StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#F7941D" Offset="0"/><GradientStop Color="#FFC857" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Edge" StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#F7941D" Offset="0"/><GradientStop Color="#B9605F" Offset="1"/>
+    </LinearGradientBrush>
+    <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Cream}"/><Setter Property="FontFamily" Value="Segoe UI"/></Style>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="#141414"/><Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Padding" Value="14,7"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Effect"><Setter.Value><DropShadowEffect Color="#F7941D" BlurRadius="8" ShadowDepth="0" Opacity="0.3"/></Setter.Value></Setter>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="{StaticResource Fire}" CornerRadius="12" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Cream}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Application.Resources>
+</Application>

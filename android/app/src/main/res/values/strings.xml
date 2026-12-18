@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Amr3D stick</string>
+
+    <string name="menu_connect">Connect to a paired PC…</string>
+    <string name="menu_disconnect">Disconnect</string>
+    <string name="menu_discoverable">Make phone visible for pairing (2 min)</string>
+    <string name="menu_player">Player number: %d (tap to change)</string>
+    <string name="menu_rename">Rename phone Bluetooth to \"Amr3D stick P%d\"</string>
+    <string name="menu_haptics_on">Vibration: ON</string>
+    <string name="menu_haptics_off">Vibration: OFF</string>
+    <string name="menu_led_on">Notification LED glow: ON</string>
+    <string name="menu_led_off">Notification LED glow: OFF</string>
+    <string name="menu_bt_settings">Open Bluetooth settings</string>
+    <string name="menu_edit_layout">Edit control positions</string>
+    <string name="edit_title">Edit positions</string>
+    <string name="edit_save">Save and exit</string>
+    <string name="edit_reset">Reset to default positions</string>
+    <string name="edit_cancel">Cancel (discard changes)</string>
+    <string name="edit_hint">Edit mode: drag to move, tap to resize or hide</string>
+    <string name="edit_hint_long">Drag a control to move it. Tap it to change its size or hide it. Tap the ≡ button to save.</string>
+    <string name="edit_save_as">Save under a new name…</string>
+    <string name="menu_layouts">Control layout: %s</string>
+    <string name="menu_delete_layout">Delete a saved layout…</string>
+    <string name="layout_default">Default</string>
+    <string name="layout_pick_title">Choose a layout</string>
+    <string name="layout_deleted">Deleted \"%s\"</string>
+    <string name="layout_saved">Saved \"%s\"</string>
+    <string name="profile_default_name">User %d</string>
+    <string name="profile_name_title">Layout name</string>
+    <string name="item_size">Size: %d%%</string>
+    <string name="item_enabled">Show and use this control</string>
+    <string name="item_reset">Reset this control</string>
+    <string name="menu_share_layout">Share a layout…</string>
+    <string name="menu_import_layout">Import a shared layout…</string>
+    <string name="import_hint">Paste the layout code here</string>
+    <string name="import_bad">That is not a valid layout code</string>
+    <string name="menu_scan_layout">Scan a layout QR code</string>
+    <string name="qr_title">Layout: %s - scan with the other phone</string>
+    <string name="qr_failed">Could not draw the QR code</string>
+    <string name="scan_failed">Scanner unavailable (needs Google Play services)</string>
+    <string name="share_as_text">Send as text</string>
+    <string name="item_face">Face buttons (△ ○ ✕ □)</string>
+    <string name="item_touchpad">Touchpad / status box</string>
+    <string name="item_lstick">Left stick</string>
+    <string name="item_rstick">Right stick</string>
+    <string name="item_dpad">D-pad</string>
+    <string name="item_mode">XBOX 360 / GAMEPAD button</string>
+    <string name="menu_use_wifi">Connect over Wi-Fi instead of Bluetooth</string>
+    <string name="menu_use_bt">Connect over Bluetooth instead of Wi-Fi</string>
+    <string name="menu_wifi_ip">Set the PC address manually (IP)…</string>
+    <string name="menu_wifi_auto">Find the PC automatically</string>
+    <string name="status_wifi_search">Searching for Amr3DBridge on Wi-Fi…</string>
+
+    <string name="mode_xbox">Xbox 360 mode: the PC bridge converts this gamepad</string>
+    <string name="mode_gamepad">Plain gamepad mode: no conversion</string>
+    <string name="led_channel">Player light</string>
+    <string name="led_text">Gamepad connected</string>
+
+    <string name="status_unsupported">Gamepad mode is unavailable on this phone (or another app is using it)</string>
+    <string name="status_bt_off">Bluetooth is off</string>
+    <string name="status_starting">Starting…</string>
+    <string name="status_ready">Ready - tap the menu button to connect</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_connected">Connected to %s</string>
+
+    <string name="pick_pc">Choose your PC</string>
+    <string name="no_paired">No paired devices yet. Choose \"Make phone visible\", then pair from your PC Bluetooth settings.</string>
+    <string name="renamed">Bluetooth name set to %s</string>
+    <string name="rename_failed">Could not rename Bluetooth</string>
+    <string name="perm_needed">Bluetooth permission is required</string>
+</resources>

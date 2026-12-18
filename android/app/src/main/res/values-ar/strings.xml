@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Amr3D stick</string>
+
+    <string name="menu_connect">الاتصال بكمبيوتر مقترن…</string>
+    <string name="menu_disconnect">قطع الاتصال</string>
+    <string name="menu_discoverable">إظهار الموبايل للاقتران (دقيقتان)</string>
+    <string name="menu_player">رقم اللاعب: %d (اضغط للتغيير)</string>
+    <string name="menu_rename">تغيير اسم بلوتوث الموبايل إلى \"Amr3D stick P%d\"</string>
+    <string name="menu_haptics_on">الاهتزاز: يعمل</string>
+    <string name="menu_haptics_off">الاهتزاز: متوقف</string>
+    <string name="menu_led_on">وميض إضاءة الإشعارات: يعمل</string>
+    <string name="menu_led_off">وميض إضاءة الإشعارات: متوقف</string>
+    <string name="menu_bt_settings">فتح إعدادات البلوتوث</string>
+    <string name="menu_edit_layout">تعديل أماكن الأزرار</string>
+    <string name="edit_title">تعديل الأماكن</string>
+    <string name="edit_save">حفظ وخروج</string>
+    <string name="edit_reset">إعادة الأماكن الافتراضية</string>
+    <string name="edit_cancel">إلغاء (تجاهل التعديلات)</string>
+    <string name="edit_hint">وضع التعديل: اسحب للنقل، اضغط للحجم أو الإخفاء</string>
+    <string name="edit_hint_long">اسحب الزر لنقله. اضغط عليه لتغيير حجمه أو إخفائه. اضغط زر ≡ للحفظ.</string>
+    <string name="edit_save_as">حفظ باسم جديد…</string>
+    <string name="menu_layouts">تخطيط الأزرار: %s</string>
+    <string name="menu_delete_layout">حذف تخطيط محفوظ…</string>
+    <string name="layout_default">الافتراضي</string>
+    <string name="layout_pick_title">اختار التخطيط</string>
+    <string name="layout_deleted">تم حذف \"%s\"</string>
+    <string name="layout_saved">تم حفظ \"%s\"</string>
+    <string name="profile_default_name">مستخدم %d</string>
+    <string name="profile_name_title">اسم التخطيط</string>
+    <string name="item_size">الحجم: %d%%</string>
+    <string name="item_enabled">إظهار واستخدام هذا الزر</string>
+    <string name="item_reset">إعادة هذا الزر لوضعه الأصلي</string>
+    <string name="menu_share_layout">مشاركة تخطيط…</string>
+    <string name="menu_import_layout">استيراد تخطيط مشارَك…</string>
+    <string name="import_hint">الصق كود التخطيط هنا</string>
+    <string name="import_bad">الكود ده مش تخطيط صالح</string>
+    <string name="menu_scan_layout">مسح QR لاستيراد تخطيط</string>
+    <string name="qr_title">التخطيط: %s - صوّره بالموبايل التاني</string>
+    <string name="qr_failed">تعذر رسم كود QR</string>
+    <string name="scan_failed">الماسح غير متاح (محتاج خدمات Google Play)</string>
+    <string name="share_as_text">إرسال كنص</string>
+    <string name="item_face">الأزرار الأربعة (△ ○ ✕ □)</string>
+    <string name="item_touchpad">التاتش باد / مربع الحالة</string>
+    <string name="item_lstick">العصا الشمال</string>
+    <string name="item_rstick">العصا اليمين</string>
+    <string name="item_dpad">D-pad</string>
+    <string name="item_mode">زر XBOX 360 / GAMEPAD</string>
+    <string name="menu_use_wifi">الاتصال عبر الواي فاي بدل البلوتوث</string>
+    <string name="menu_use_bt">الاتصال عبر البلوتوث بدل الواي فاي</string>
+    <string name="menu_wifi_ip">كتابة عنوان الكمبيوتر يدويًا (IP)…</string>
+    <string name="menu_wifi_auto">البحث عن الكمبيوتر تلقائيًا</string>
+    <string name="status_wifi_search">جارٍ البحث عن Amr3DBridge على الواي فاي…</string>
+
+    <string name="mode_xbox">وضع Xbox 360: الجسر على الكمبيوتر يحوّل الدراع</string>
+    <string name="mode_gamepad">وضع الدراع العادي: بدون تحويل</string>
+    <string name="led_channel">إضاءة اللاعب</string>
+    <string name="led_text">الدراع متصل</string>
+
+    <string name="status_unsupported">وضع الدراع غير متاح على هذا الموبايل (أو تطبيق آخر يستخدمه)</string>
+    <string name="status_bt_off">البلوتوث مغلق</string>
+    <string name="status_starting">جارٍ التشغيل…</string>
+    <string name="status_ready">جاهز - اضغط زر القائمة للاتصال</string>
+    <string name="status_connecting">جارٍ الاتصال…</string>
+    <string name="status_connected">متصل بـ %s</string>
+
+    <string name="pick_pc">اختر الكمبيوتر</string>
+    <string name="no_paired">لا توجد أجهزة مقترنة. اختر \"إظهار الموبايل للاقتران\" ثم اقترن من إعدادات البلوتوث في الكمبيوتر.</string>
+    <string name="renamed">تم تغيير اسم البلوتوث إلى %s</string>
+    <string name="rename_failed">تعذر تغيير اسم البلوتوث</string>
+    <string name="perm_needed">مطلوب إذن البلوتوث</string>
+</resources>
