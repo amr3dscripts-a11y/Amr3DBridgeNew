@@ -40,6 +40,16 @@
     <string name="qr_failed">Could not draw the QR code</string>
     <string name="scan_failed">Scanner unavailable (needs Google Play services)</string>
     <string name="share_as_text">Send as text</string>
+    <string name="home_subtitle">Choose what to use your phone for</string>
+    <string name="home_gamepad">Gamepad</string>
+    <string name="home_mic">Microphone</string>
+    <string name="mic_title">Wireless microphone</string>
+    <string name="mic_searching">Looking for Amr3DBridge on Wi-Fi…</string>
+    <string name="mic_connected">Connected to %s</string>
+    <string name="mic_tap_mute">Tap the microphone to mute</string>
+    <string name="mic_tap_unmute">Muted - tap to unmute</string>
+    <string name="mic_perm_needed">Microphone permission is required</string>
+    <string name="mic_open_failed">Could not open the microphone (another app may be using it)</string>
     <string name="item_face">Face buttons (△ ○ ✕ □)</string>
     <string name="item_touchpad">Touchpad / status box</string>
     <string name="item_lstick">Left stick</string>

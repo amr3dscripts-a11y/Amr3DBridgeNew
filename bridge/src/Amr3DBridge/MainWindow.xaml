@@ -15,9 +15,12 @@
         <TextBlock Text="Amr3D Bridge" FontSize="40" FontWeight="Black" Foreground="{StaticResource Fire}">
           <TextBlock.Effect><DropShadowEffect Color="#F7941D" BlurRadius="14" ShadowDepth="0" Opacity="0.5"/></TextBlock.Effect>
         </TextBlock>
-        <TextBlock Text="حوّل حتى 4 دراعات PS4 إلى دراعات Xbox 360 على الكمبيوتر" Foreground="{StaticResource Muted}" Margin="2,0,0,0"/>
+        <TextBlock Text="الدراع والمايك اللاسلكي من موبايلك إلى الكمبيوتر" Foreground="{StaticResource Muted}" Margin="2,0,0,0"/>
       </StackPanel>
-      <Button x:Name="RefreshBtn" Content="🔄  تحديث الدراعات" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0" Padding="18,10" Click="Refresh_Click"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <Button x:Name="HomeBtn" Content="🏠  الرئيسية" Padding="18,10" Click="Home_Click" Visibility="Collapsed"/>
+        <Button x:Name="RefreshBtn" Content="🔄  تحديث الدراعات" Margin="0" Padding="18,10" Click="Refresh_Click" Visibility="Collapsed"/>
+      </StackPanel>
     </Grid>
     <Border Grid.Row="1" Margin="0,16" CornerRadius="12" Padding="14,9" Background="#99222222" BorderThickness="1" BorderBrush="{StaticResource Edge}">
       <StackPanel>
@@ -25,11 +28,52 @@
         <TextBlock x:Name="WarnText" Foreground="#FF8A80" Margin="0,4,0,0" Visibility="Collapsed" Text="⚠ تعذر الوصول لدراع ظاهر للنظام - اضغط «تحديث الدراعات»"/>
       </StackPanel>
     </Border>
-    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-      <UniformGrid Columns="2">
-        <local:PlayerCard x:Name="P0" Margin="0,0,8,16"/><local:PlayerCard x:Name="P1" Margin="8,0,0,16"/>
-        <local:PlayerCard x:Name="P2" Margin="0,0,8,16"/><local:PlayerCard x:Name="P3" Margin="8,0,0,16"/>
-      </UniformGrid>
-    </ScrollViewer>
+    <Grid Grid.Row="2">
+      <!-- الشاشة الأولى -->
+      <Border x:Name="StartView" CornerRadius="16" Padding="32" Background="#99222222" BorderThickness="1" BorderBrush="{StaticResource Edge}" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="720">
+        <StackPanel>
+          <TextBlock Text="ابدأ باستخدام تطبيق الموبايل" FontSize="30" FontWeight="Bold" Foreground="{StaticResource Orange}" TextWrapping="Wrap"/>
+          <TextBlock Margin="0,14,0,0" FontSize="16" LineHeight="28" TextWrapping="Wrap">
+            <Run Text="١) افتح تطبيق Amr3D stick على موبايلك (لازم الموبايل والكمبيوتر على نفس الشبكة)."/><LineBreak/>
+            <Run Text="٢) اختار 🎮 دراع أو 🎙 مايك."/><LineBreak/>
+            <Run Text="٣) الجسر هيفتح لوحة الاختيار لوحده أول ما الموبايل يتصل."/>
+          </TextBlock>
+          <TextBlock Margin="0,18,0,0" Foreground="{StaticResource Muted}" Text="عندك دراعات PS4 حقيقية موصّلة بالكمبيوتر؟"/>
+          <Button Margin="0,8,0,0" HorizontalAlignment="Left" Padding="20,10" Content="🎮  دراعات PS4 الحقيقية" Click="RealPads_Click"/>
+        </StackPanel>
+      </Border>
+
+      <!-- لوحة اللاعبين -->
+      <ScrollViewer x:Name="PlayersView" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+        <UniformGrid Columns="2">
+          <local:PlayerCard x:Name="P0" Margin="0,0,8,16"/><local:PlayerCard x:Name="P1" Margin="8,0,0,16"/>
+          <local:PlayerCard x:Name="P2" Margin="0,0,8,16"/><local:PlayerCard x:Name="P3" Margin="8,0,0,16"/>
+        </UniformGrid>
+      </ScrollViewer>
+
+      <!-- لوحة المايك -->
+      <Border x:Name="MicView" CornerRadius="16" Padding="28" Background="#99222222" BorderThickness="1" BorderBrush="{StaticResource Edge}" Visibility="Collapsed" VerticalAlignment="Top">
+        <StackPanel>
+          <TextBlock Text="🎙  المايك اللاسلكي" FontSize="28" FontWeight="Bold" Foreground="{StaticResource Orange}"/>
+          <TextBlock x:Name="MicStatus" Margin="0,8,0,0" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+          <TextBlock Text="مستوى الصوت الداخل (من الموبايل)" Margin="0,18,0,4" Foreground="{StaticResource Muted}"/>
+          <ProgressBar x:Name="InBar" Height="12" Maximum="1" Foreground="#F7941D" Background="#33FFFFFF" BorderThickness="0"/>
+          <TextBlock Text="مستوى الصوت الخارج (بعد عزل الضوضاء)" Margin="0,12,0,4" Foreground="{StaticResource Muted}"/>
+          <ProgressBar x:Name="OutBar" Height="12" Maximum="1" Foreground="#4ADE80" Background="#33FFFFFF" BorderThickness="0"/>
+          <CheckBox x:Name="NsCheck" Content="عزل الضوضاء" Margin="0,20,0,0" FontSize="16" Foreground="{StaticResource Cream}" Checked="Ns_Changed" Unchecked="Ns_Changed"/>
+          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <TextBlock Text="القوة" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <Slider x:Name="NsSlider" Minimum="0" Maximum="100" Width="320" VerticalAlignment="Center" ValueChanged="Ns_Changed2"/>
+            <TextBlock x:Name="NsValue" Margin="10,0,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+          <TextBlock Text="جهاز الإخراج (اختار الجهاز الوهمي عشان باقي البرامج تشوفه كمايك)" Margin="0,20,0,4" Foreground="{StaticResource Muted}"/>
+          <StackPanel Orientation="Horizontal">
+            <ComboBox x:Name="DevCombo" Width="440" DisplayMemberPath="Name" SelectionChanged="Dev_Changed"/>
+            <Button Content="🔄" Margin="8,0,0,0" Padding="12,6" Click="DevRefresh_Click"/>
+          </StackPanel>
+          <TextBlock x:Name="MicHint" Margin="0,12,0,0" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Border>
+    </Grid>
   </Grid>
 </Window>

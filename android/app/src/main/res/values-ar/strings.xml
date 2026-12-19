@@ -40,6 +40,16 @@
     <string name="qr_failed">تعذر رسم كود QR</string>
     <string name="scan_failed">الماسح غير متاح (محتاج خدمات Google Play)</string>
     <string name="share_as_text">إرسال كنص</string>
+    <string name="home_subtitle">اختار هتستخدم موبايلك في إيه</string>
+    <string name="home_gamepad">دراع</string>
+    <string name="home_mic">مايك</string>
+    <string name="mic_title">المايك اللاسلكي</string>
+    <string name="mic_searching">جارٍ البحث عن Amr3DBridge على الواي فاي…</string>
+    <string name="mic_connected">متصل بـ %s</string>
+    <string name="mic_tap_mute">اضغط على المايك للكتم</string>
+    <string name="mic_tap_unmute">المايك مكتوم - اضغط لإلغاء الكتم</string>
+    <string name="mic_perm_needed">مطلوب إذن المايك</string>
+    <string name="mic_open_failed">تعذر فتح المايك (ممكن تطبيق تاني بيستخدمه)</string>
     <string name="item_face">الأزرار الأربعة (△ ○ ✕ □)</string>
     <string name="item_touchpad">التاتش باد / مربع الحالة</string>
     <string name="item_lstick">العصا الشمال</string>

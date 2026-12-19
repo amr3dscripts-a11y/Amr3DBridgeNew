@@ -18,10 +18,6 @@ public sealed class BridgeManager : IDisposable
     readonly object _lock = new();
     readonly Ds4State[] _last = Enumerable.Repeat(new Ds4State(128, 128, 128, 128, 8, 0, 0, 0, 0), Slots).ToArray();
     readonly Timer _scan;
-    readonly WifiServer? _wifi;
-    readonly WebPadServer? _web;
-    readonly string _wifiErr = "";
-    readonly string _webErr = "";
     static readonly Ds4State Neutral = new(128, 128, 128, 128, 8, 0, 0, 0, 0);
     static readonly Xbox360Button[] V = { null!, Xbox360Button.A, Xbox360Button.B, Xbox360Button.X, Xbox360Button.Y, Xbox360Button.LeftShoulder, Xbox360Button.RightShoulder,
         Xbox360Button.Back, Xbox360Button.Start, Xbox360Button.LeftThumb, Xbox360Button.RightThumb, Xbox360Button.Guide, Xbox360Button.Up, Xbox360Button.Down, Xbox360Button.Left, Xbox360Button.Right };
@@ -32,7 +28,7 @@ public sealed class BridgeManager : IDisposable
     /// <summary>صحيح لو فيه دراع ظاهر للنظام لكن تعذر فتحه.</summary>
     public volatile bool OpenFailed;
 
-    public BridgeManager()
+    public BridgeManager(WifiServer? wifi = null)
     {
         try
         {
@@ -52,16 +48,9 @@ public sealed class BridgeManager : IDisposable
             _pads[i].FeedbackReceived += (_, e) => _devs[idx]?.SetRumble(e.SmallMotor, e.LargeMotor);
             _pads[i].Connect(); // الترتيب = رقم XInput
         }
-        try { _wifi = new WifiServer(TryAttach); } catch (Exception ex) { _wifiErr = ex.Message; } // المنفذ مشغول أو محجوب: الواي فاي يتعطل والباقي يشتغل
-        if (_wifi != null) { try { _web = new WebPadServer(); } catch (Exception ex) { _webErr = ex.Message; } } // صفحة الدراع للأيفون تعتمد على خادم UDP
+        if (wifi != null) wifi.Attach = TryAttach; // الخادم نفسه بيملكه NetHub
         _scan = new Timer(_ => Scan(), null, 0, 1000);
     }
-
-    /// <summary>سطر يوضح عنوان الجسر على الشبكة لدراعات الواي فاي.</summary>
-    public string WifiInfo => _wifi == null
-        ? $"Wi-Fi: تعذر فتح المنفذ {WifiServer.Port} ({_wifiErr})"
-        : "Wi-Fi: " + string.Join(" / ", WifiServer.LocalAddresses()) + ":" + WifiServer.Port
-          + (_web == null ? (_webErr.Length > 0 ? $"   |   صفحة الأيفون: تعذر التشغيل ({_webErr})" : "") : "   |   أيفون/متصفح: http://" + (WifiServer.LocalAddresses().FirstOrDefault() ?? "IP") + ":" + WebPadServer.Port);
 
     /// <summary>يربط دراع واي فاي بأول خانة فاضية. يرجع false لو الخانات كلها مشغولة.</summary>
     bool TryAttach(WifiPad d)
@@ -189,8 +178,6 @@ public sealed class BridgeManager : IDisposable
     public void Dispose()
     {
         _scan.Dispose();
-        _web?.Dispose();
-        _wifi?.Dispose();
         lock (_lock) foreach (var d in _open.Values) d.Dispose();
         foreach (var p in _pads) p.Disconnect();
         _client.Dispose();
