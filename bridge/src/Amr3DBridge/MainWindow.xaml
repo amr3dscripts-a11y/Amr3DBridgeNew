@@ -83,6 +83,7 @@
             <Button x:Name="DrvRemoveBtn" Content="إزالة" Click="DrvRemove_Click"/>
             <TextBlock x:Name="DrvStatus" Margin="6,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
           </StackPanel>
+          <TextBlock x:Name="CreditText" Visibility="Collapsed" Margin="0,6,0,0" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Text="المايك الوهمي هنا هو VB-CABLE من VB-Audio (vb-cable.com). برنامج donationware: لو استفدت منه ادعمهم من موقعهم."/>
           <TextBlock x:Name="MicHint" Margin="0,12,0,0" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
         </StackPanel>
       </Border>

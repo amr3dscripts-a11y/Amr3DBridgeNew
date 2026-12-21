@@ -14,6 +14,9 @@
     <EmbeddedResource Include="Web\pad.html" LogicalName="pad.html" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
+  <ItemGroup Condition="Exists('native\vbcable.zip')">
+    <EmbeddedResource Include="native\vbcable.zip" LogicalName="vbcable.zip" />
+  </ItemGroup>
   <ItemGroup Condition="Exists('native\driver')">
     <EmbeddedResource Include="native\driver\*" LogicalName="drv/%(Filename)%(Extension)" />
   </ItemGroup>

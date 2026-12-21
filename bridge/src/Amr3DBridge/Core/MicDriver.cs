@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
@@ -20,7 +21,11 @@ public static class MicDriver
     static readonly string LogPath = Path.Combine(Path.GetTempPath(), "amr3dmic-install.log");
     static readonly Guid MediaClass = new("4d36e96c-e325-11ce-bfc1-08002be10318");
 
-    public static bool HasPackage => Assembly.GetExecutingAssembly().GetManifestResourceNames().Any(n => n.StartsWith("drv/"));
+    static readonly string[] Res = Assembly.GetExecutingAssembly().GetManifestResourceNames();
+    public static bool HasOwnDriver => Res.Any(n => n.StartsWith("drv/"));
+    public static bool HasCable => Res.Contains("vbcable.zip");
+    public static bool HasPackage => HasOwnDriver || HasCable;
+    public static bool CableInstalled() { try { return MicEngine.Devices().Any(d => d.Name.Contains("CABLE Input", StringComparison.OrdinalIgnoreCase)); } catch { return false; } }
 
     public static bool Installed()
     {
@@ -64,6 +69,33 @@ public static class MicDriver
     static readonly StringBuilder Log = new();
     static void L(string s) => Log.AppendLine(s);
     static void Flush() { try { File.WriteAllText(LogPath, Log.ToString()); } catch { } }
+
+    /// <summary>VB-CABLE (donationware من VB-Audio، موقّع من Microsoft): بنفك الحزمة ونشغّل برنامج التثبيت الرسمي، وإنت بتدوس Install Driver.</summary>
+    public static int InstallCable() => RunCableSetup("تثبيت");
+    public static int RemoveCable() => RunCableSetup("إزالة");
+
+    static int RunCableSetup(string what)
+    {
+        try
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "Amr3DVbCable");
+            if (Directory.Exists(dir)) try { Directory.Delete(dir, true); } catch { }
+            Directory.CreateDirectory(dir);
+            using (var rs = Assembly.GetExecutingAssembly().GetManifestResourceStream("vbcable.zip") ?? throw new FileNotFoundException("حزمة VB-CABLE مش موجودة في النسخة دي من الجسر"))
+                new System.IO.Compression.ZipArchive(rs).ExtractToDirectory(dir);
+            bool arm = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == Architecture.Arm64;
+            var setups = Directory.GetFiles(dir, "*Setup*.exe", SearchOption.AllDirectories);
+            var exe = (arm ? setups.FirstOrDefault(f => f.Contains("arm", StringComparison.OrdinalIgnoreCase)) : null)
+                      ?? setups.FirstOrDefault(f => f.Contains("x64", StringComparison.OrdinalIgnoreCase))
+                      ?? setups.FirstOrDefault() ?? throw new FileNotFoundException("برنامج تثبيت VB-CABLE مش موجود جوه الحزمة");
+            L($"{what}: بشغّل {Path.GetFileName(exe)} (اضغط Install Driver أو Remove Driver، وبعد كده ممكن تحتاج إعادة تشغيل).");
+            using var p = Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! })!;
+            p.WaitForExit();
+            Flush();
+            return 0;
+        }
+        catch (Exception ex) { L("فشل: " + ex.Message); Flush(); return 1; }
+    }
 
     public static int Install()
     {

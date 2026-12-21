@@ -119,8 +119,11 @@ public partial class MainWindow : Window
                 : cable ? "في أي برنامج اختار «CABLE Output» كمايك. جهاز الإخراج هنا لازم يكون «CABLE Input»."
                 : "ما فيش جهاز صوت وهمي. من غيره الصوت هيطلع على سماعتك بس ومش هيظهر كمايك. اضغط «تثبيت المايك الوهمي».";
             if ((own || cable) && !outVirtual) MicHint.Text += "\n⚠ جهاز الإخراج الحالي مش وهمي، فالصوت هيطلع من السماعات.";
-            DrvStatus.Text = own ? "✓ متثبّت" : (MicDriver.HasPackage ? "غير متثبّت" + (MicDriver.TestSigning ? "" : " (النسخة التجريبية محتاجة وضع الاختبار وإعادة تشغيل)") : "الدرايفر مش موجود في النسخة دي");
-            DrvInstallBtn.IsEnabled = !own && MicDriver.HasPackage; DrvRemoveBtn.IsEnabled = own;
+            bool useCable = !MicDriver.HasOwnDriver && MicDriver.HasCable;
+            bool have = own || (useCable && cable);
+            DrvStatus.Text = have ? "✓ متثبّت" : MicDriver.HasPackage ? "غير متثبّت" + (useCable || MicDriver.TestSigning ? "" : " (النسخة التجريبية محتاجة وضع الاختبار وإعادة تشغيل)") : "حزمة المايك الوهمي مش موجودة في النسخة دي";
+            DrvInstallBtn.IsEnabled = !have && MicDriver.HasPackage; DrvRemoveBtn.IsEnabled = have;
+            CreditText.Visibility = useCable ? Visibility.Visible : Visibility.Collapsed;
         }
         catch (Exception ex) { MicHint.Text = "تعذر قراءة أجهزة الصوت: " + ex.Message; }
         _loading = false;
@@ -165,11 +168,11 @@ public partial class MainWindow : Window
     async void DrvInstall_Click(object s, RoutedEventArgs e)
     {
         DrvInstallBtn.IsEnabled = DrvRemoveBtn.IsEnabled = false; DrvStatus.Text = "جارٍ التثبيت… وافق على رسالة المسؤول";
-        var (code, log) = await Task.Run(() => MicDriver.RunElevated("--install-mic"));
+        var (code, log) = await Task.Run(() => MicDriver.RunElevated(!MicDriver.HasOwnDriver && MicDriver.HasCable ? "--install-cable" : "--install-mic"));
         if (code == MicDriver.ExitRestart)
             MessageBox.Show("اتفعّل وضع الاختبار في ويندوز (النسخة التجريبية من الدرايفر محتاجاه).\nأعد تشغيل الكمبيوتر، وبعدها افتح الجسر واضغط «تثبيت المايك الوهمي» تاني.", "Amr3D Bridge");
         else if (code != 0) MessageBox.Show("ما اتثبّتش.\n" + log, "Amr3D Bridge");
-        else await Task.Delay(2500);
+        else { await Task.Delay(2500); if (!MicDriver.HasOwnDriver) MessageBox.Show("لو برنامج VB-CABLE طلب إعادة تشغيل، أعد تشغيل الكمبيوتر وبعدها افتح الجسر.", "Amr3D Bridge"); }
         PickOwnOutput();
         RefreshDevices();
     }
@@ -177,7 +180,7 @@ public partial class MainWindow : Window
     async void DrvRemove_Click(object s, RoutedEventArgs e)
     {
         DrvInstallBtn.IsEnabled = DrvRemoveBtn.IsEnabled = false; DrvStatus.Text = "جارٍ الإزالة…";
-        var (code, log) = await Task.Run(() => MicDriver.RunElevated("--remove-mic"));
+        var (code, log) = await Task.Run(() => MicDriver.RunElevated(!MicDriver.HasOwnDriver && MicDriver.HasCable ? "--remove-cable" : "--remove-mic"));
         if (code != 0) MessageBox.Show("ما اتشالش.\n" + log, "Amr3D Bridge");
         await Task.Delay(1500);
         RefreshDevices();
@@ -187,7 +190,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            var d = MicEngine.Devices().FirstOrDefault(x => x.Name.Contains(MicDriver.Marker, StringComparison.OrdinalIgnoreCase));
+            var d = MicEngine.Devices().FirstOrDefault(x => x.Name.Contains(MicDriver.Marker, StringComparison.OrdinalIgnoreCase))
+                    ?? MicEngine.Devices().FirstOrDefault(x => x.Name.Contains("CABLE Input", StringComparison.OrdinalIgnoreCase));
             if (d != null) _hub.Mic.SetOutput(d.Id);
         }
         catch { }

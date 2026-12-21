@@ -8,31 +8,18 @@ on:
     paths: ['bridge/**', 'driver/**', '.github/workflows/bridge.yml']
   workflow_dispatch:
 jobs:
-  driver:
-    runs-on: windows-2022
-    steps:
-      - uses: actions/checkout@v4
-      - uses: microsoft/setup-msbuild@v2
-      - name: Build virtual mic driver (test-signed)
-        shell: pwsh
-        run: |
-          msbuild driver/VirtualAudioDriver.sln /p:Configuration=Release /p:Platform=x64 /p:SpectreMitigation=false /m /v:m /nologo
-          $pkg = 'driver\x64\Release\package'
-          New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item "$pkg\VirtualAudioDriver.inf","$pkg\VirtualAudioDriver.sys","$pkg\virtualaudiodriver.cat" dist\ -Force
-          $sig = Get-AuthenticodeSignature "$pkg\VirtualAudioDriver.sys"
-          [IO.File]::WriteAllBytes('dist\amr3dmic-testcert.cer', $sig.SignerCertificate.Export('Cert'))
-          Get-ChildItem dist | ForEach-Object { Write-Host ("{0} {1}" -f $_.Name, $_.Length) }
-      - uses: actions/upload-artifact@v4
-        with: { name: mic-driver, path: dist/ }
   build:
-    needs: driver
     runs-on: windows-latest
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: mic-driver, path: bridge/src/Amr3DBridge/native/driver }
+      - name: Fetch VB-CABLE (donationware, redistribution allowed as-is, see vb-audio.com/Services/licensing.htm)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Force bridge/src/Amr3DBridge/native | Out-Null
+          Invoke-WebRequest -UseBasicParsing https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip -OutFile bridge/src/Amr3DBridge/native/vbcable.zip
+          Get-ChildItem bridge/src/Amr3DBridge/native | ForEach-Object { Write-Host ("{0} {1}" -f $_.Name, $_.Length) }
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '8.0.x' }
       - name: Build RNNoise (native noise suppression)
