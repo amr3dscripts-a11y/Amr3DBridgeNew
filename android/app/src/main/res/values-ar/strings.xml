@@ -43,6 +43,7 @@
     <string name="home_subtitle">اختار هتستخدم موبايلك في إيه</string>
     <string name="home_gamepad">دراع</string>
     <string name="home_mic">مايك</string>
+    <string name="mic_gain">الحساسية +%d dB</string>
     <string name="mic_title">المايك اللاسلكي</string>
     <string name="mic_searching">جارٍ البحث عن Amr3DBridge على الواي فاي…</string>
     <string name="mic_connected">متصل بـ %s</string>

@@ -12,10 +12,13 @@ namespace Amr3DBridge.Core;
 public sealed class MicEngine : IDisposable
 {
     public sealed record Dev(string Id, string Name);
-    sealed class Cfg { public string? OutputId { get; set; } public bool Suppress { get; set; } = true; public int Strength { get; set; } = 70; }
+    sealed class Cfg { public string? OutputId { get; set; } public bool Suppress { get; set; } = true; public int Strength { get; set; } = 100; public int GainDb { get; set; } public int Ver { get; set; } }
     static readonly string CfgPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Amr3DBridge", "mic.json");
 
     readonly NoiseSuppressor _ns = new();
+    readonly RnnoiseDenoiser? _rn;
+    float _gain = 1f;
+    int _gainDb;
     readonly object _lock = new();
     readonly List<float> _acc = new();
     readonly float[] _hopIn = new float[NoiseSuppressor.Hop], _hopOut = new float[NoiseSuppressor.Hop];
@@ -24,7 +27,7 @@ public sealed class MicEngine : IDisposable
     MMDevice? _dev;
     string? _outputId;
     bool _suppress = true;
-    int _strength = 70;
+    int _strength = 100;
 
     public volatile float InLevel, OutLevel;
     public long LastPacket { get; private set; }
@@ -32,6 +35,13 @@ public sealed class MicEngine : IDisposable
     public string? OutputName => _dev?.FriendlyName;
     public string? OutputId => _outputId;
     public bool Active => LastPacket != 0 && Environment.TickCount64 - LastPacket < 2000;
+
+    /// <summary>اسم محرك العزل الشغال حاليًا.</summary>
+    public string Engine => _rn != null ? "RNNoise (ذكاء اصطناعي)" : "العازل المدمج (احتياطي)";
+    public string? EngineNote => _rn != null ? null : RnnoiseDenoiser.LoadError;
+
+    /// <summary>كسب بعد العزل بالديسيبل (-12..+30).</summary>
+    public int GainDb { get => _gainDb; set { _gainDb = Math.Clamp(value, -12, 30); _gain = (float)Math.Pow(10, _gainDb / 20.0); Save(); } }
 
     public bool Suppress { get => _suppress; set { _suppress = value; Save(); } }
     public int Strength
@@ -45,9 +55,16 @@ public sealed class MicEngine : IDisposable
         try
         {
             var c = JsonSerializer.Deserialize<Cfg>(File.ReadAllText(CfgPath));
-            if (c != null) { _outputId = c.OutputId; _suppress = c.Suppress; _strength = Math.Clamp(c.Strength, 0, 100); }
+            if (c != null)
+            {
+                _outputId = c.OutputId; _suppress = c.Suppress;
+                _strength = c.Ver < 2 ? 100 : Math.Clamp(c.Strength, 0, 100); // القوة الافتراضية القديمة كانت أضعف من اللازم
+                _gainDb = Math.Clamp(c.GainDb, -12, 30);
+            }
         }
         catch { }
+        _gain = (float)Math.Pow(10, _gainDb / 20.0);
+        try { if (RnnoiseDenoiser.Available) _rn = new RnnoiseDenoiser(); } catch { _rn = null; }
         _ns.MinGain = (float)Math.Pow(10, -(6 + 29 * _strength / 100.0) / 20);
         try
         {
@@ -118,7 +135,14 @@ public sealed class MicEngine : IDisposable
             {
                 _acc.CopyTo(pos, _hopIn, 0, NoiseSuppressor.Hop);
                 pos += NoiseSuppressor.Hop;
-                if (_suppress) _ns.Process(_hopIn, _hopOut); else Array.Copy(_hopIn, _hopOut, NoiseSuppressor.Hop);
+                if (!_suppress) Array.Copy(_hopIn, _hopOut, NoiseSuppressor.Hop);
+                else if (_rn != null)
+                {
+                    _rn.Process(_hopIn, _hopOut);
+                    float w = Math.Min(1f, _strength / 90f); // 90% فما فوق = عزل كامل
+                    if (w < 1f) for (int i = 0; i < NoiseSuppressor.Hop; i++) _hopOut[i] = _hopOut[i] * w + _hopIn[i] * (1 - w);
+                }
+                else _ns.Process(_hopIn, _hopOut);
                 Emit(_hopIn, _hopOut);
             }
             if (pos > 0) _acc.RemoveRange(0, pos);
@@ -133,7 +157,7 @@ public sealed class MicEngine : IDisposable
         for (int i = 0; i < NoiseSuppressor.Hop; i++)
         {
             pi = Math.Max(pi, Math.Abs(input[i]));
-            float v = Math.Clamp(output[i], -1f, 1f);
+            float v = SoftClip(output[i] * _gain);
             po = Math.Max(po, Math.Abs(v));
             short s = (short)(v * 32767f);
             pcm[i * 2] = (byte)(s & 0xFF); pcm[i * 2 + 1] = (byte)((s >> 8) & 0xFF);
@@ -146,12 +170,20 @@ public sealed class MicEngine : IDisposable
         buf.AddSamples(pcm, 0, pcm.Length);
     }
 
+    static float SoftClip(float x)
+    {
+        float a = Math.Abs(x);
+        if (a <= 0.8f) return x;
+        float y = 0.8f + 0.2f * MathF.Tanh((a - 0.8f) / 0.2f);
+        return x < 0 ? -y : y;
+    }
+
     void Save()
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(CfgPath)!);
-            File.WriteAllText(CfgPath, JsonSerializer.Serialize(new Cfg { OutputId = _outputId, Suppress = _suppress, Strength = _strength }));
+            File.WriteAllText(CfgPath, JsonSerializer.Serialize(new Cfg { OutputId = _outputId, Suppress = _suppress, Strength = _strength, GainDb = _gainDb, Ver = 2 }));
         }
         catch { }
     }
@@ -162,6 +194,7 @@ public sealed class MicEngine : IDisposable
         {
             try { _out?.Stop(); } catch { }
             _out?.Dispose(); _out = null; _dev?.Dispose(); _dev = null;
+            _rn?.Dispose();
         }
     }
 }

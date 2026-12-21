@@ -96,6 +96,9 @@ public partial class MainWindow : Window
         NsCheck.IsChecked = _hub.Mic.Suppress;
         NsSlider.Value = _hub.Mic.Strength;
         NsValue.Text = _hub.Mic.Strength + "%";
+        GainSlider.Value = _hub.Mic.GainDb;
+        GainValue.Text = FmtDb(_hub.Mic.GainDb);
+        EngineText.Text = "محرك العزل: " + _hub.Mic.Engine + (_hub.Mic.EngineNote != null ? " (" + _hub.Mic.EngineNote + ")" : "");
         RefreshDevices();
         _loading = false;
     }
@@ -128,6 +131,15 @@ public partial class MainWindow : Window
     }
 
     void Ns_Changed(object s, RoutedEventArgs e) { if (!_loading) _hub.Mic.Suppress = NsCheck.IsChecked == true; }
+
+    static string FmtDb(int d) => (d > 0 ? "+" : "") + d + " dB";
+
+    void Gain_Changed(object s, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (GainValue == null) return;
+        GainValue.Text = FmtDb((int)GainSlider.Value);
+        if (!_loading) _hub.Mic.GainDb = (int)GainSlider.Value;
+    }
 
     void Ns_Changed2(object s, RoutedPropertyChangedEventArgs<double> e)
     {

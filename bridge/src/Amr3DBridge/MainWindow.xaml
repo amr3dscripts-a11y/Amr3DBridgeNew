@@ -66,6 +66,12 @@
             <Slider x:Name="NsSlider" Minimum="0" Maximum="100" Width="320" VerticalAlignment="Center" ValueChanged="Ns_Changed2"/>
             <TextBlock x:Name="NsValue" Margin="10,0,0,0" VerticalAlignment="Center"/>
           </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <TextBlock Text="الكسب" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <Slider x:Name="GainSlider" Minimum="-12" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Width="320" VerticalAlignment="Center" ValueChanged="Gain_Changed"/>
+            <TextBlock x:Name="GainValue" Margin="10,0,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+          <TextBlock x:Name="EngineText" Margin="0,8,0,0" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
           <TextBlock Text="جهاز الإخراج (اختار الجهاز الوهمي عشان باقي البرامج تشوفه كمايك)" Margin="0,20,0,4" Foreground="{StaticResource Muted}"/>
           <StackPanel Orientation="Horizontal">
             <ComboBox x:Name="DevCombo" Width="440" DisplayMemberPath="Name" SelectionChanged="Dev_Changed"/>

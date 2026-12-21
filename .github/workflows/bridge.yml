@@ -15,6 +15,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '8.0.x' }
+      - name: Build RNNoise (native noise suppression)
+        shell: bash
+        run: |
+          gcc --version | head -1
+          mkdir -p bridge/src/Amr3DBridge/native
+          cd bridge/native/rnnoise
+          gcc -O3 -shared -o ../../src/Amr3DBridge/native/rnnoise.dll denoise.c rnn.c rnn_data.c pitch.c kiss_fft.c celt_lpc.c -I. -Wl,--export-all-symbols -static-libgcc -lm
+          ls -la ../../src/Amr3DBridge/native
       - run: dotnet publish bridge/src/Amr3DBridge -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o out
       - uses: actions/upload-artifact@v4
         with: { name: Amr3DBridge, path: out/Amr3DBridge.exe }

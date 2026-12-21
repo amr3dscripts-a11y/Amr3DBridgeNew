@@ -27,8 +27,16 @@ class MicActivity : Activity(), MicStreamer.Callback {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        streamer = MicStreamer(prefs, this).also { it.setHost(prefs.getString("mic_ip", null)) }
+        streamer = MicStreamer(prefs, this).also {
+            it.setHost(prefs.getString("mic_ip", null))
+            it.gainDb = prefs.getInt("mic_gain_db", 0).coerceIn(0, 24)
+        }
         view = MicView(this)
+        view.gainDb = streamer.gainDb
+        view.onGain = { db ->
+            streamer.gainDb = db
+            prefs.edit().putInt("mic_gain_db", db).apply()
+        }
         view.onToggleMute = {
             streamer.muted = !streamer.muted
             view.muted = streamer.muted
@@ -120,6 +128,10 @@ private class MicView(ctx: Context) : View(ctx) {
     var level = 0f
     var onToggleMute: (() -> Unit)? = null
     var onAskIp: (() -> Unit)? = null
+    var gainDb = 0
+    var onGain: ((Int) -> Unit)? = null
+    private val sliderRect = RectF()
+    private var dragging = false
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
@@ -177,6 +189,23 @@ private class MicView(ctx: Context) : View(ctx) {
         c.drawText(context.getString(if (muted) R.string.mic_tap_unmute else R.string.mic_tap_mute), cx, h * 0.87f, text)
         text.typeface = Typeface.DEFAULT_BOLD
 
+        // sensitivity slider (0..24 dB)
+        val sw = w * 0.4f
+        sliderRect.set(h * 0.06f, h * 0.91f - 28f, h * 0.06f + sw, h * 0.91f + 28f)
+        text.color = 0xFFCBD5E1.toInt()
+        text.textSize = h * 0.04f
+        text.textAlign = Paint.Align.LEFT
+        c.drawText(context.getString(R.string.mic_gain, gainDb), sliderRect.left, h * 0.88f - 6f, text)
+        text.textAlign = Paint.Align.CENTER
+        line.color = 0xFF1E293B.toInt()
+        line.strokeWidth = 10f
+        c.drawLine(sliderRect.left, sliderRect.centerY(), sliderRect.right, sliderRect.centerY(), line)
+        val kx = sliderRect.left + sw * gainDb / 24f
+        line.color = accent
+        c.drawLine(sliderRect.left, sliderRect.centerY(), kx, sliderRect.centerY(), line)
+        fill.color = accent
+        c.drawCircle(kx, sliderRect.centerY(), 20f, fill)
+
         // manual IP chip
         val cw = h * 0.28f
         val ch = h * 0.09f
@@ -190,6 +219,22 @@ private class MicView(ctx: Context) : View(ctx) {
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN && sliderRect.contains(e.x, e.y)) dragging = true
+        if (dragging && (e.actionMasked == MotionEvent.ACTION_DOWN || e.actionMasked == MotionEvent.ACTION_MOVE)) {
+            val db = (((e.x - sliderRect.left) / sliderRect.width()) * 24f).toInt().coerceIn(0, 24)
+            if (db != gainDb) {
+                gainDb = db
+                onGain?.invoke(db)
+                invalidate()
+            }
+            return true
+        }
+        if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) {
+            if (dragging) {
+                dragging = false
+                return true
+            }
+        }
         if (e.actionMasked == MotionEvent.ACTION_UP) {
             when {
                 ipRect.contains(e.x, e.y) -> onAskIp?.invoke()

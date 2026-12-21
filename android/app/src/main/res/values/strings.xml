@@ -43,6 +43,7 @@
     <string name="home_subtitle">Choose what to use your phone for</string>
     <string name="home_gamepad">Gamepad</string>
     <string name="home_mic">Microphone</string>
+    <string name="mic_gain">Sensitivity +%d dB</string>
     <string name="mic_title">Wireless microphone</string>
     <string name="mic_searching">Looking for Amr3DBridge on Wi-Fi…</string>
     <string name="mic_connected">Connected to %s</string>

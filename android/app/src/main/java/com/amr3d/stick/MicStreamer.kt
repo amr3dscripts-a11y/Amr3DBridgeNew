@@ -38,6 +38,8 @@ class MicStreamer(
     }
 
     @Volatile var muted = false
+    /** Extra gain in dB applied before sending (0..24). Lets you hold the phone further away. */
+    @Volatile var gainDb = 0
     @Volatile private var running = false
     @Volatile private var target: InetSocketAddress? = null
     @Volatile private var manualIp: String? = null
@@ -158,6 +160,12 @@ class MicStreamer(
             }
             if (!running) break
 
+            val g = Math.pow(10.0, gainDb / 20.0).toFloat()
+            if (gainDb != 0) {
+                for (i in 0 until FRAME) {
+                    shorts[i] = (shorts[i] * g).toInt().coerceIn(-32768, 32767).toShort()
+                }
+            }
             var peak = 0
             for (i in 0 until FRAME) {
                 val v = abs(shorts[i].toInt())
