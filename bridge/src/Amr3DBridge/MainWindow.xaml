@@ -77,6 +77,12 @@
             <ComboBox x:Name="DevCombo" Width="440" DisplayMemberPath="Name" SelectionChanged="Dev_Changed"/>
             <Button Content="🔄" Margin="8,0,0,0" Padding="12,6" Click="DevRefresh_Click"/>
           </StackPanel>
+          <TextBlock Text="المايك الوهمي (درايفر الجسر)" Margin="0,20,0,4" Foreground="{StaticResource Muted}"/>
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="DrvInstallBtn" Content="تثبيت المايك الوهمي" Click="DrvInstall_Click"/>
+            <Button x:Name="DrvRemoveBtn" Content="إزالة" Click="DrvRemove_Click"/>
+            <TextBlock x:Name="DrvStatus" Margin="6,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
+          </StackPanel>
           <TextBlock x:Name="MicHint" Margin="0,12,0,0" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
         </StackPanel>
       </Border>

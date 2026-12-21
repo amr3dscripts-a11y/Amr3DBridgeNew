@@ -1,7 +1,7 @@
 <Application x:Class="Amr3DBridge.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             StartupUri="MainWindow.xaml">
+             Startup="OnStart">
   <Application.Resources>
     <SolidColorBrush x:Key="Orange" Color="#F7941D"/>
     <SolidColorBrush x:Key="Cream" Color="#F2EDAE"/>

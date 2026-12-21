@@ -111,10 +111,16 @@ public partial class MainWindow : Window
             var devs = MicEngine.Devices();
             DevCombo.ItemsSource = devs;
             DevCombo.SelectedItem = devs.FirstOrDefault(d => d.Id == _hub.Mic.OutputId);
-            bool virt = devs.Any(d => d.Name.Contains("CABLE", StringComparison.OrdinalIgnoreCase) || d.Name.Contains("Virtual", StringComparison.OrdinalIgnoreCase) || d.Name.Contains("Amr3D", StringComparison.OrdinalIgnoreCase));
-            MicHint.Text = virt
-                ? "في أي برنامج (ديسكورد، زووم، OBS…) اختار المايك الوهمي المقابل لجهاز الإخراج، مثلًا «CABLE Output» لو الإخراج «CABLE Input»."
-                : "ما لقيتش جهاز صوت وهمي. من غيره الصوت هيطلع على سماعتك بس ومش هيظهر كمايك. ثبّت VB-Cable (تثبيت مؤقت مجاني) وارجع اضغط 🔄.";
+            bool own = devs.Any(d => d.Name.Contains(MicDriver.Marker, StringComparison.OrdinalIgnoreCase));
+            bool cable = devs.Any(d => d.Name.Contains("CABLE Input", StringComparison.OrdinalIgnoreCase));
+            bool outVirtual = _hub.Mic.OutputName != null && (_hub.Mic.OutputName.Contains(MicDriver.Marker, StringComparison.OrdinalIgnoreCase) || _hub.Mic.OutputName.Contains("CABLE", StringComparison.OrdinalIgnoreCase));
+            MicHint.Text = own
+                ? "في أي برنامج تسجيل أو ديسكورد أو زووم اختار المايك «Amr3D Microphone». جهاز الإخراج هنا لازم يكون «Amr3D Mic Input»."
+                : cable ? "في أي برنامج اختار «CABLE Output» كمايك. جهاز الإخراج هنا لازم يكون «CABLE Input»."
+                : "ما فيش جهاز صوت وهمي. من غيره الصوت هيطلع على سماعتك بس ومش هيظهر كمايك. اضغط «تثبيت المايك الوهمي».";
+            if ((own || cable) && !outVirtual) MicHint.Text += "\n⚠ جهاز الإخراج الحالي مش وهمي، فالصوت هيطلع من السماعات.";
+            DrvStatus.Text = own ? "✓ متثبّت" : (MicDriver.HasPackage ? "غير متثبّت" + (MicDriver.TestSigning ? "" : " (النسخة التجريبية محتاجة وضع الاختبار وإعادة تشغيل)") : "الدرايفر مش موجود في النسخة دي");
+            DrvInstallBtn.IsEnabled = !own && MicDriver.HasPackage; DrvRemoveBtn.IsEnabled = own;
         }
         catch (Exception ex) { MicHint.Text = "تعذر قراءة أجهزة الصوت: " + ex.Message; }
         _loading = false;
@@ -155,4 +161,35 @@ public partial class MainWindow : Window
     }
 
     void DevRefresh_Click(object s, RoutedEventArgs e) => RefreshDevices();
+
+    async void DrvInstall_Click(object s, RoutedEventArgs e)
+    {
+        DrvInstallBtn.IsEnabled = DrvRemoveBtn.IsEnabled = false; DrvStatus.Text = "جارٍ التثبيت… وافق على رسالة المسؤول";
+        var (code, log) = await Task.Run(() => MicDriver.RunElevated("--install-mic"));
+        if (code == MicDriver.ExitRestart)
+            MessageBox.Show("اتفعّل وضع الاختبار في ويندوز (النسخة التجريبية من الدرايفر محتاجاه).\nأعد تشغيل الكمبيوتر، وبعدها افتح الجسر واضغط «تثبيت المايك الوهمي» تاني.", "Amr3D Bridge");
+        else if (code != 0) MessageBox.Show("ما اتثبّتش.\n" + log, "Amr3D Bridge");
+        else await Task.Delay(2500);
+        PickOwnOutput();
+        RefreshDevices();
+    }
+
+    async void DrvRemove_Click(object s, RoutedEventArgs e)
+    {
+        DrvInstallBtn.IsEnabled = DrvRemoveBtn.IsEnabled = false; DrvStatus.Text = "جارٍ الإزالة…";
+        var (code, log) = await Task.Run(() => MicDriver.RunElevated("--remove-mic"));
+        if (code != 0) MessageBox.Show("ما اتشالش.\n" + log, "Amr3D Bridge");
+        await Task.Delay(1500);
+        RefreshDevices();
+    }
+
+    void PickOwnOutput()
+    {
+        try
+        {
+            var d = MicEngine.Devices().FirstOrDefault(x => x.Name.Contains(MicDriver.Marker, StringComparison.OrdinalIgnoreCase));
+            if (d != null) _hub.Mic.SetOutput(d.Id);
+        }
+        catch { }
+    }
 }

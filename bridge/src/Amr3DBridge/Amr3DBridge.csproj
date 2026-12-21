@@ -14,6 +14,9 @@
     <EmbeddedResource Include="Web\pad.html" LogicalName="pad.html" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
+  <ItemGroup Condition="Exists('native\driver')">
+    <EmbeddedResource Include="native\driver\*" LogicalName="drv/%(Filename)%(Extension)" />
+  </ItemGroup>
   <ItemGroup Condition="Exists('native\rnnoise.dll')">
     <EmbeddedResource Include="native\rnnoise.dll" LogicalName="rnnoise.dll" />
   </ItemGroup>

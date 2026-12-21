@@ -70,8 +70,8 @@ public sealed class MicEngine : IDisposable
         {
             var devs = Devices();
             var pick = devs.FirstOrDefault(d => d.Id == _outputId)
-                       ?? devs.FirstOrDefault(d => d.Name.Contains("CABLE Input", StringComparison.OrdinalIgnoreCase))
-                       ?? devs.FirstOrDefault(d => d.Name.Contains("Amr3D", StringComparison.OrdinalIgnoreCase));
+                       ?? devs.FirstOrDefault(d => d.Name.Contains(MicDriver.Marker, StringComparison.OrdinalIgnoreCase))
+                       ?? devs.FirstOrDefault(d => d.Name.Contains("CABLE Input", StringComparison.OrdinalIgnoreCase));
             if (pick != null) SetOutput(pick.Id, save: false);
         }
         catch { }
