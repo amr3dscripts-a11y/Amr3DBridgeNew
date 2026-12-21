@@ -12,6 +12,8 @@
   <ItemGroup>
     <Resource Include="Assets\Amr3DBridge.ico" />
     <EmbeddedResource Include="Web\pad.html" LogicalName="pad.html" />
+    <EmbeddedResource Include="Web\mic.html" LogicalName="mic.html" />
+    <EmbeddedResource Include="Web\index.html" LogicalName="index.html" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup Condition="Exists('native\vbcable.zip')">
@@ -27,5 +29,6 @@
     <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
     <PackageReference Include="HidSharp" Version="2.1.0" />
     <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="QRCoder" Version="1.6.0" />
   </ItemGroup>
 </Project>

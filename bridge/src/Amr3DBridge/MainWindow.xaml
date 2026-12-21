@@ -38,6 +38,14 @@
             <Run Text="٢) اختار 🎮 دراع أو 🎙 مايك."/><LineBreak/>
             <Run Text="٣) الجسر هيفتح لوحة الاختيار لوحده أول ما الموبايل يتصل."/>
           </TextBlock>
+          <StackPanel x:Name="QrPanel" Margin="0,18,0,0" Orientation="Horizontal" Visibility="Collapsed">
+            <Border Background="White" Padding="8" CornerRadius="8"><Image x:Name="QrImg" Width="150" Height="150"/></Border>
+            <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="للأيفون أو أي متصفح: صوّر الكود أو اكتب العنوان" Foreground="{StaticResource Muted}" TextWrapping="Wrap" MaxWidth="320"/>
+              <TextBlock x:Name="QrUrl" Margin="0,6,0,0" FontSize="20" FontWeight="Bold" Foreground="{StaticResource Orange}"/>
+              <TextBlock Margin="0,6,0,0" Foreground="{StaticResource Muted}" TextWrapping="Wrap" MaxWidth="320" Text="الصفحة فيها اختيار دراع أو مايك. لو الأيفون ما فتحش الصفحة، اسمح للمنفذين 26761 و26762 في جدار الحماية."/>
+            </StackPanel>
+          </StackPanel>
           <TextBlock Margin="0,18,0,0" Foreground="{StaticResource Muted}" Text="عندك دراعات PS4 حقيقية موصّلة بالكمبيوتر؟"/>
           <Button Margin="0,8,0,0" HorizontalAlignment="Left" Padding="20,10" Content="🎮  دراعات PS4 الحقيقية" Click="RealPads_Click"/>
         </StackPanel>

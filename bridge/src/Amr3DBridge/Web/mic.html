@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1220">
+<title>Amr3D mic</title>
+<style>
+  html, body { margin: 0; min-height: 100%; background: #0b1220; color: #f2edae; font: 600 17px system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  main { max-width: 480px; margin: 0 auto; padding: 24px 20px 40px; text-align: center; }
+  h1 { color: #f7941d; font-size: 24px; margin: 0 0 18px; }
+  #ring { width: 190px; height: 190px; margin: 14px auto; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 72px; background: #17233a; border: 8px solid #1e293b; box-sizing: border-box; transition: box-shadow .08s, border-color .2s; }
+  #ring.on { border-color: #f7941d; }
+  #ring.ok { border-color: #22c55e; }
+  #ring.mute { border-color: #64748b; opacity: .7; }
+  #status { margin: 10px 0; min-height: 24px; color: #fbbf24; }
+  #status.ok { color: #4ade80; }
+  button { font: 800 18px system-ui, sans-serif; color: #141414; border: 0; border-radius: 16px; padding: 14px 22px; margin: 6px;
+    background: linear-gradient(135deg, #f7941d, #ffc857); }
+  button.sec { background: #1e293b; color: #cbd5e1; }
+  label { display: block; margin: 20px 0 6px; color: #cbd5e1; }
+  input[type=range] { width: 100%; direction: ltr; }
+  .hint { color: #94a3b8; font-weight: 500; font-size: 14px; line-height: 1.7; margin-top: 22px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎙 مايك Amr3D</h1>
+  <div id="ring">🎙</div>
+  <div id="status">دوس «ابدأ» وسمح بالمايك</div>
+  <button id="start">ابدأ</button>
+  <button id="mute" class="sec" disabled>كتم</button>
+  <label>الحساسية: <span id="gv">+0</span> dB</label>
+  <input id="gain" type="range" min="0" max="24" step="1" value="0">
+  <label><input id="ns" type="checkbox" checked> عزل الضوضاء من الموبايل</label>
+  <p class="hint">سيب الشاشة مفتوحة وSafari قدامك، لأن الأيفون بيوقف المايك لو الصفحة راحت للخلفية.</p>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const ring = $('ring'), statusEl = $('status');
+  let ws = null, ctx = null, stream = null, proc = null, src = null, wake = null;
+  let muted = false, gainDb = 0, lastAck = 0, level = 0, running = false;
+  let frac = 0, last = 0, out = [];
+
+  try { gainDb = +localStorage.getItem('micGain') || 0; $('gain').value = gainDb; $('gv').textContent = '+' + gainDb; } catch (e) {}
+  $('gain').oninput = e => { gainDb = +e.target.value; $('gv').textContent = '+' + gainDb; try { localStorage.setItem('micGain', gainDb); } catch (x) {} };
+  $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'فك الكتم' : 'كتم'; render(); };
+
+  function setStatus(t, ok) { statusEl.textContent = t; statusEl.className = ok ? 'ok' : ''; }
+  function connected() { return performance.now() - lastAck < 2500; }
+
+  function render() {
+    ring.className = muted ? 'mute' : (connected() ? 'ok' : (running ? 'on' : ''));
+    const l = Math.min(1, level * 2.5);
+    ring.style.boxShadow = running && !muted ? '0 0 ' + (8 + l * 40) + 'px ' + (l * 10) + 'px rgba(247,148,29,' + (0.2 + l * 0.6) + ')' : 'none';
+  }
+
+  function openWs() {
+    if (!running) return;
+    try { ws = new WebSocket('wss://' + location.host + '/micws'); } catch (e) { setStatus('تعذر الاتصال بالجسر'); return; }
+    ws.binaryType = 'arraybuffer';
+    ws.onmessage = ev => {
+      if (typeof ev.data === 'string' && ev.data.startsWith('ok,')) {
+        lastAck = performance.now();
+        setStatus('متصل بـ ' + ev.data.slice(3), true);
+      }
+    };
+    ws.onclose = () => { if (running) { setStatus('الاتصال اتقطع… بحاول تاني'); setTimeout(openWs, 1000); } };
+  }
+
+  // إعادة عيّنات خطية لـ 48kHz عشان يطابق بروتوكول الجسر (480 عيّنة = 10ms)
+  function feed(input, rate) {
+    const r = rate / 48000;
+    const inp = new Float32Array(input.length + 1);
+    inp[0] = last; inp.set(input, 1); last = input[input.length - 1];
+    let t = frac;
+    while (t < inp.length - 1) {
+      const i = Math.floor(t), f = t - i;
+      out.push(inp[i] * (1 - f) + inp[i + 1] * f);
+      t += r;
+    }
+    frac = t - (inp.length - 1);
+  }
+
+  function sendFrames() {
+    const g = Math.pow(10, gainDb / 20);
+    while (out.length >= 480) {
+      const fr = new Int16Array(480);
+      let peak = 0;
+      for (let i = 0; i < 480; i++) {
+        let v = muted ? 0 : out[i] * g;
+        if (v > 1) v = 1; else if (v < -1) v = -1;
+        if (Math.abs(v) > peak) peak = Math.abs(v);
+        fr[i] = v * 32767;
+      }
+      out.splice(0, 480);
+      level = Math.max(peak, level * 0.9);
+      if (ws && ws.readyState === 1) ws.send(fr.buffer);
+    }
+    if (out.length > 48000) out = []; // لو اتأخرنا نرمي المتراكم
+  }
+
+  async function start() {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: {
+        channelCount: 1, noiseSuppression: $('ns').checked, autoGainControl: $('ns').checked, echoCancellation: false } });
+    } catch (e) {
+      setStatus('المايك اتمنع: ' + (e && e.name === 'NotAllowedError' ? 'اسمح بالمايك من إعدادات Safari للموقع' : (e && e.message || e)));
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC();
+    try { await ctx.resume(); } catch (e) {}
+    src = ctx.createMediaStreamSource(stream);
+    proc = ctx.createScriptProcessor(2048, 1, 1);
+    proc.onaudioprocess = e => { feed(e.inputBuffer.getChannelData(0), ctx.sampleRate); sendFrames(); };
+    src.connect(proc); proc.connect(ctx.destination);
+    running = true; $('start').textContent = 'إيقاف'; $('mute').disabled = false; $('ns').disabled = true;
+    try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+    setStatus('بدوّر على الجسر…');
+    openWs();
+  }
+
+  function stop() {
+    running = false;
+    try { proc && proc.disconnect(); src && src.disconnect(); } catch (e) {}
+    try { stream && stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    try { ctx && ctx.close(); } catch (e) {}
+    try { ws && ws.close(); } catch (e) {}
+    try { wake && wake.release(); } catch (e) {}
+    out = []; frac = 0; last = 0; level = 0; lastAck = 0;
+    $('start').textContent = 'ابدأ'; $('mute').disabled = true; $('ns').disabled = false;
+    setStatus('اتوقف');
+  }
+
+  $('start').onclick = () => (running ? stop() : start());
+  document.addEventListener('visibilitychange', () => { if (document.hidden && running) setStatus('الصفحة في الخلفية: الأيفون ممكن يوقف المايك'); });
+  setInterval(render, 100);
+})();
+</script>
+</body>
+</html>

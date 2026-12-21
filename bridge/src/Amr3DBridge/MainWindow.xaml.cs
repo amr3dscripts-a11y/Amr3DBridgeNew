@@ -21,6 +21,11 @@ public partial class MainWindow : Window
         InitializeComponent();
         _c = new[] { P0, P1, P2, P3 };
         _hub = new NetHub();
+        if (_hub.Web != null)
+        {
+            QrUrl.Text = _hub.WebUrl;
+            try { QrImg.Source = QrMaker.Make(_hub.WebUrl); QrPanel.Visibility = Visibility.Visible; } catch { }
+        }
         try
         {
             _b = new BridgeManager(_hub.Wifi);

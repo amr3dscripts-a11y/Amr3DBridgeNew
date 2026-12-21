@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1220">
+<title>Amr3D</title>
+<style>
+  html, body { margin: 0; min-height: 100%; background: #0b1220; color: #f2edae; font: 600 18px system-ui, sans-serif; }
+  main { max-width: 480px; margin: 0 auto; padding: 32px 20px; text-align: center; }
+  h1 { color: #f7941d; font-size: 28px; margin: 8px 0 4px; }
+  p { color: #94a3b8; font-weight: 500; font-size: 15px; line-height: 1.7; }
+  a.card { display: block; margin: 18px 0; padding: 26px 16px; border-radius: 18px; text-decoration: none; color: #141414;
+    background: linear-gradient(135deg, #f7941d, #ffc857); font-size: 22px; font-weight: 800; }
+  a.card small { display: block; margin-top: 6px; font-size: 13px; font-weight: 600; opacity: .75; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Amr3D</h1>
+  <p>اختار اللي عايز تستخدمه من الأيفون أو أي متصفح على نفس الشبكة.</p>
+  <a class="card" href="/pad">🎮 دراع<small>أزرار وعصي وتخطيطات</small></a>
+  <a class="card" id="mic" href="#">🎙 مايك<small>الموبايل يبقى مايك للكمبيوتر</small></a>
+  <p id="note">المايك بيفتح على اتصال آمن (HTTPS). في أول مرة Safari هيقولك «الاتصال غير خاص»، دوس «إظهار التفاصيل» ثم «زيارة هذا الموقع». ده طبيعي لأن الشهادة طالعة من الجسر نفسه.</p>
+</main>
+<script>
+  document.getElementById('mic').href = 'https://' + location.hostname + ':26762/mic';
+</script>
+</body>
+</html>
