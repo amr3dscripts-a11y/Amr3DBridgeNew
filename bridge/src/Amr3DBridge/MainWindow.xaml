@@ -88,6 +88,23 @@
             <Slider x:Name="GainSlider" Minimum="-12" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Width="320" VerticalAlignment="Center" ValueChanged="Gain_Changed"/>
             <TextBlock x:Name="GainValue" Margin="10,0,0,0" VerticalAlignment="Center"/>
           </StackPanel>
+          <CheckBox x:Name="EqChk" Content="معادل الصوت (بعد العزل)" Margin="0,14,0,0" Checked="Eq_Changed" Unchecked="Eq_Changed"/>
+          <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+            <TextBlock Text="نمط جاهز" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <ComboBox x:Name="EqPreset" Width="200" SelectionChanged="EqPreset_Changed">
+              <ComboBoxItem Content="وضوح HD (الافتراضي)"/>
+              <ComboBoxItem Content="بودكاست دافئ"/>
+              <ComboBoxItem Content="بدون تعديل (مسطّح)"/>
+            </ComboBox>
+          </StackPanel>
+          <Grid Margin="0,6,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="90"/><ColumnDefinition Width="260"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+            <TextBlock Text="باص" Grid.Row="0"/><Slider x:Name="EqBass" Grid.Row="0" Grid.Column="1" Minimum="-10" Maximum="10" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="Eq_Changed2"/><TextBlock x:Name="EqBassV" Grid.Row="0" Grid.Column="2"/>
+            <TextBlock Text="دفء" Grid.Row="1"/><Slider x:Name="EqWarm" Grid.Row="1" Grid.Column="1" Minimum="-10" Maximum="10" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="Eq_Changed2"/><TextBlock x:Name="EqWarmV" Grid.Row="1" Grid.Column="2"/>
+            <TextBlock Text="وضوح" Grid.Row="2"/><Slider x:Name="EqClar" Grid.Row="2" Grid.Column="1" Minimum="-10" Maximum="10" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="Eq_Changed2"/><TextBlock x:Name="EqClarV" Grid.Row="2" Grid.Column="2"/>
+            <TextBlock Text="هواء" Grid.Row="3"/><Slider x:Name="EqAir" Grid.Row="3" Grid.Column="1" Minimum="-10" Maximum="10" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="Eq_Changed2"/><TextBlock x:Name="EqAirV" Grid.Row="3" Grid.Column="2"/>
+          </Grid>
           <TextBlock x:Name="EngineText" Margin="0,8,0,0" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
           <TextBlock Text="جهاز الإخراج (اختار الجهاز الوهمي عشان باقي البرامج تشوفه كمايك)" Margin="0,20,0,4" Foreground="{StaticResource Muted}"/>
           <StackPanel Orientation="Horizontal">

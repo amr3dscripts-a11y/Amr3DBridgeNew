@@ -104,6 +104,7 @@ public partial class MainWindow : Window
         NsValue.Text = _hub.Mic.Strength + "%";
         GainSlider.Value = _hub.Mic.GainDb;
         GainValue.Text = FmtDb(_hub.Mic.GainDb);
+        LoadEqUi();
         EngineText.Text = "محرك العزل: " + _hub.Mic.Engine + (_hub.Mic.EngineNote != null ? " (" + _hub.Mic.EngineNote + ")" : "");
         RefreshDevices();
         _loading = false;
@@ -146,6 +147,25 @@ public partial class MainWindow : Window
     }
 
     void Ns_Changed(object s, RoutedEventArgs e) { if (!_loading) _hub.Mic.Suppress = NsCheck.IsChecked == true; }
+
+    static readonly int[][] EqPresets = { new[] { 0, -3, 4, 4 }, new[] { 2, -1, 3, 2 }, new[] { 0, 0, 0, 0 } };
+    void LoadEqUi()
+    {
+        EqChk.IsChecked = _hub.Mic.EqOn;
+        EqBass.Value = _hub.Mic.EqBass; EqWarm.Value = _hub.Mic.EqWarm; EqClar.Value = _hub.Mic.EqClarity; EqAir.Value = _hub.Mic.EqAir;
+        ShowEqValues();
+    }
+    void ShowEqValues() { EqBassV.Text = FmtDb((int)EqBass.Value); EqWarmV.Text = FmtDb((int)EqWarm.Value); EqClarV.Text = FmtDb((int)EqClar.Value); EqAirV.Text = FmtDb((int)EqAir.Value); }
+    void ApplyEq() { if (_loading) return; _hub.Mic.SetEq(EqChk.IsChecked == true, (int)EqBass.Value, (int)EqWarm.Value, (int)EqClar.Value, (int)EqAir.Value); }
+    void Eq_Changed(object s, RoutedEventArgs e) => ApplyEq();
+    void Eq_Changed2(object s, RoutedPropertyChangedEventArgs<double> e) { if (EqAirV == null) return; ShowEqValues(); ApplyEq(); }
+    void EqPreset_Changed(object s, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_loading || EqPreset.SelectedIndex < 0) return;
+        var p = EqPresets[EqPreset.SelectedIndex];
+        _loading = true; EqBass.Value = p[0]; EqWarm.Value = p[1]; EqClar.Value = p[2]; EqAir.Value = p[3]; _loading = false;
+        ShowEqValues(); ApplyEq();
+    }
 
     static string FmtDb(int d) => (d > 0 ? "+" : "") + d + " dB";
 

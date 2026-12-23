@@ -12,11 +12,15 @@ namespace Amr3DBridge.Core;
 public sealed class MicEngine : IDisposable
 {
     public sealed record Dev(string Id, string Name);
-    sealed class Cfg { public string? OutputId { get; set; } public bool Suppress { get; set; } = true; public int Strength { get; set; } = 100; public int GainDb { get; set; } public int Ver { get; set; } }
+    sealed class Cfg { public string? OutputId { get; set; } public bool Suppress { get; set; } = true; public int Strength { get; set; } = 100; public int GainDb { get; set; } public int Ver { get; set; }
+        public bool EqOn { get; set; } = true; public int EqBass { get; set; } public int EqWarm { get; set; } = -3; public int EqClar { get; set; } = 4; public int EqAir { get; set; } = 4; }
     static readonly string CfgPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Amr3DBridge", "mic.json");
 
     readonly NoiseSuppressor _ns = new();
     readonly RnnoiseDenoiser? _rn;
+    readonly Equalizer _eq = new();
+    bool _eqOn = true;
+    int _eqBass, _eqWarm = -3, _eqClar = 4, _eqAir = 4;
     float _gain = 1f;
     int _gainDb;
     readonly object _lock = new();
@@ -43,6 +47,19 @@ public sealed class MicEngine : IDisposable
     /// <summary>كسب بعد العزل بالديسيبل (-12..+30).</summary>
     public int GainDb { get => _gainDb; set { _gainDb = Math.Clamp(value, -12, 30); _gain = (float)Math.Pow(10, _gainDb / 20.0); Save(); } }
 
+    public bool EqOn => _eqOn;
+    public int EqBass => _eqBass; public int EqWarm => _eqWarm; public int EqClarity => _eqClar; public int EqAir => _eqAir;
+    /// <summary>معادل الصوت: باص / دفء / وضوح / هواء (ديسيبل، -10..+10).</summary>
+    public void SetEq(bool on, int bass, int warm, int clarity, int air)
+    {
+        lock (_lock)
+        {
+            _eqOn = on; _eqBass = Math.Clamp(bass, -10, 10); _eqWarm = Math.Clamp(warm, -10, 10); _eqClar = Math.Clamp(clarity, -10, 10); _eqAir = Math.Clamp(air, -10, 10);
+            _eq.Configure(_eqBass, _eqWarm, _eqClar, _eqAir);
+        }
+        Save();
+    }
+
     public bool Suppress { get => _suppress; set { _suppress = value; Save(); } }
     public int Strength
     {
@@ -60,10 +77,12 @@ public sealed class MicEngine : IDisposable
                 _outputId = c.OutputId; _suppress = c.Suppress;
                 _strength = c.Ver < 2 ? 100 : Math.Clamp(c.Strength, 0, 100); // القوة الافتراضية القديمة كانت أضعف من اللازم
                 _gainDb = Math.Clamp(c.GainDb, -12, 30);
+                if (c.Ver >= 3) { _eqOn = c.EqOn; _eqBass = Math.Clamp(c.EqBass, -10, 10); _eqWarm = Math.Clamp(c.EqWarm, -10, 10); _eqClar = Math.Clamp(c.EqClar, -10, 10); _eqAir = Math.Clamp(c.EqAir, -10, 10); }
             }
         }
         catch { }
         _gain = (float)Math.Pow(10, _gainDb / 20.0);
+        _eq.Configure(_eqBass, _eqWarm, _eqClar, _eqAir);
         try { if (RnnoiseDenoiser.Available) _rn = new RnnoiseDenoiser(); } catch { _rn = null; }
         _ns.MinGain = (float)Math.Pow(10, -(6 + 29 * _strength / 100.0) / 20);
         try
@@ -157,7 +176,7 @@ public sealed class MicEngine : IDisposable
         for (int i = 0; i < NoiseSuppressor.Hop; i++)
         {
             pi = Math.Max(pi, Math.Abs(input[i]));
-            float v = SoftClip(output[i] * _gain);
+            float v = SoftClip((_eqOn ? _eq.Process(output[i]) : output[i]) * _gain);
             po = Math.Max(po, Math.Abs(v));
             short s = (short)(v * 32767f);
             pcm[i * 2] = (byte)(s & 0xFF); pcm[i * 2 + 1] = (byte)((s >> 8) & 0xFF);
@@ -173,8 +192,8 @@ public sealed class MicEngine : IDisposable
     static float SoftClip(float x)
     {
         float a = Math.Abs(x);
-        if (a <= 0.8f) return x;
-        float y = 0.8f + 0.2f * MathF.Tanh((a - 0.8f) / 0.2f);
+        if (a <= 0.7f) return x; // ركبة أبكر وأنعم: بتحمي من التشويه (clipping) لو الكسب عالي
+        float y = 0.7f + 0.3f * MathF.Tanh((a - 0.7f) / 0.3f);
         return x < 0 ? -y : y;
     }
 
@@ -183,7 +202,7 @@ public sealed class MicEngine : IDisposable
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(CfgPath)!);
-            File.WriteAllText(CfgPath, JsonSerializer.Serialize(new Cfg { OutputId = _outputId, Suppress = _suppress, Strength = _strength, GainDb = _gainDb, Ver = 2 }));
+            File.WriteAllText(CfgPath, JsonSerializer.Serialize(new Cfg { OutputId = _outputId, Suppress = _suppress, Strength = _strength, GainDb = _gainDb, Ver = 3, EqOn = _eqOn, EqBass = _eqBass, EqWarm = _eqWarm, EqClar = _eqClar, EqAir = _eqAir }));
         }
         catch { }
     }
