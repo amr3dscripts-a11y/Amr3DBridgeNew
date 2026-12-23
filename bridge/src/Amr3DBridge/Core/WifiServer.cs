@@ -32,7 +32,7 @@ public sealed class WifiServer : IDisposable
         _udp = new UdpClient(new IPEndPoint(IPAddress.Any, Port)) { EnableBroadcast = true };
         // ويندوز يرمي استثناء في Receive لو موبايل اختفى؛ نمنع ده (SIO_UDP_CONNRESET)
         try { _udp.Client.IOControl((IOControlCode)(-1744830452), new byte[] { 0 }, null); } catch { }
-        new Thread(RxLoop) { IsBackground = true }.Start();
+        new Thread(RxLoop) { IsBackground = true, Priority = ThreadPriority.AboveNormal }.Start();
         _tick = new Timer(_ => Tick(), null, 500, 500);
     }
 
@@ -94,7 +94,15 @@ public sealed class WifiServer : IDisposable
             if (!_pads.TryGetValue(id, out pad!) || !pad.Alive)
                 _pads[id] = pad = new WifiPad(this, id, from);
         }
+        long prevSeen = pad.LastSeen;
         pad.Remote = from; pad.LastSeen = Environment.TickCount64;
+        if (pad.LastSeen - prevSeen > 1500) pad.LastSeq = -1; // جلسة جديدة (الترقيم بيبدأ من رقم عشوائي)
+        bool fresh = true;
+        if (b.Length >= ReportLen + 2) // رقم التسلسل: بنتجاهل المكرر والأقدم عشان ما يرجّعش زر لورا
+        {
+            int sq = b[17] | (b[18] << 8);
+            if (pad.LastSeq >= 0 && (short)(sq - pad.LastSeq) <= 0) fresh = false; else pad.LastSeq = sq;
+        }
 
         var r = new byte[10]; r[0] = 1; Buffer.BlockCopy(b, 8, r, 1, 9);
         pad.Passthrough = (r[3] & 0x10) != 0;
@@ -104,7 +112,7 @@ public sealed class WifiServer : IDisposable
             pad.LastAttachTry = pad.LastSeen;
             pad.Attached = Attach(pad); // يفشل لو الـ 4 خانات مشغولة؛ نعيد المحاولة كل ثانية
         }
-        if (pad.Attached) pad.Feed(PhonePad.ToDs4(r));
+        if (pad.Attached && fresh) pad.Feed(PhonePad.ToDs4(r));
     }
 
     internal void SendLight(WifiPad p)

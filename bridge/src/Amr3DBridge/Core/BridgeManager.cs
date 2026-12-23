@@ -27,6 +27,14 @@ public sealed class BridgeManager : IDisposable
     public XBtn[][] Maps { get; } = Enumerable.Range(0, Slots).Select(_ => Layouts.Default()).ToArray();
     /// <summary>صحيح لو فيه دراع ظاهر للنظام لكن تعذر فتحه.</summary>
     public volatile bool OpenFailed;
+    static readonly string HidePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Amr3DBridge", "hide.txt");
+    bool _hideOriginal = true;
+    /// <summary>إخفاء الدراع الأصلي (PS4 / موبايل بلوتوث) عن الألعاب عشان ما تقراش مرتين. محتاج HidHide.</summary>
+    public bool HideOriginal
+    {
+        get => _hideOriginal;
+        set { _hideOriginal = value; try { Directory.CreateDirectory(Path.GetDirectoryName(HidePath)!); File.WriteAllText(HidePath, value ? "1" : "0"); } catch { } }
+    }
 
     public BridgeManager(WifiServer? wifi = null)
     {
@@ -40,6 +48,7 @@ public sealed class BridgeManager : IDisposable
             }
         }
         catch { }
+        try { if (File.Exists(HidePath)) _hideOriginal = File.ReadAllText(HidePath).Trim() != "0"; } catch { }
         for (int i = 0; i < Slots; i++)
         {
             int idx = i;
@@ -79,6 +88,7 @@ public sealed class BridgeManager : IDisposable
     void Scan()
     {
         bool failed = false;
+        var wanted = new List<string>();
         lock (_lock)
         {
             foreach (var hd in PadFinder.Find())
@@ -92,6 +102,14 @@ public sealed class BridgeManager : IDisposable
                 _open[hd.DevicePath] = d; _devs[slot] = d; d.SetLight(Colors[slot]);
             }
         }
+        lock (_lock)
+        {
+            // نخفي بس الدراعات الأصلية اللي في وضع "تحويل لـ Xbox 360" (في الوضع العادي اللعبة لازم تشوفه)
+            if (_hideOriginal)
+                foreach (var d in _open.Values)
+                    if (d is not WifiPad && !d.Passthrough && HidHider.InstanceOf(d.Path) is { } inst) wanted.Add(inst);
+        }
+        HidHider.Sync(wanted);
         OpenFailed = failed;
     }
 
@@ -178,6 +196,7 @@ public sealed class BridgeManager : IDisposable
     public void Dispose()
     {
         _scan.Dispose();
+        try { HidHider.ReleaseAll(); } catch { }
         lock (_lock) foreach (var d in _open.Values) d.Dispose();
         foreach (var p in _pads) p.Disconnect();
         _client.Dispose();

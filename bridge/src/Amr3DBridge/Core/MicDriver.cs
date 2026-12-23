@@ -16,7 +16,7 @@ namespace Amr3DBridge.Core;
 public static class MicDriver
 {
     public const string HwId = @"ROOT\Amr3DVirtualMic";
-    public const string Marker = "Amr3D Mic Input";
+    public const string Marker = "Amr3D Bridge Mic Input";
     public const int ExitRestart = 10;
     static readonly string LogPath = Path.Combine(Path.GetTempPath(), "amr3dmic-install.log");
     static readonly Guid MediaClass = new("4d36e96c-e325-11ce-bfc1-08002be10318");

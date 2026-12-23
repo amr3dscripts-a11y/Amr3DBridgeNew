@@ -72,6 +72,7 @@ public partial class MainWindow : Window
 
     void Update()
     {
+        RefreshHide();
         // الانتقال التلقائي أول ما الموبايل يبدأ دراع أو مايك (مرة لكل اتصال جديد)
         bool micNow = _hub.Mic.Active, phoneNow = _hub.Wifi?.HasPad == true;
         if (_view == View.Start && ((micNow && !_micPrev) || (phoneNow && !_phonePrev))) SetView(micNow ? View.Mic : View.Players);
@@ -120,7 +121,7 @@ public partial class MainWindow : Window
             bool cable = devs.Any(d => d.Name.Contains("CABLE Input", StringComparison.OrdinalIgnoreCase));
             bool outVirtual = _hub.Mic.OutputName != null && (_hub.Mic.OutputName.Contains(MicDriver.Marker, StringComparison.OrdinalIgnoreCase) || _hub.Mic.OutputName.Contains("CABLE", StringComparison.OrdinalIgnoreCase));
             MicHint.Text = own
-                ? "في أي برنامج تسجيل أو ديسكورد أو زووم اختار المايك «Amr3D Microphone». جهاز الإخراج هنا لازم يكون «Amr3D Mic Input»."
+                ? "في أي برنامج تسجيل أو ديسكورد أو زووم اختار المايك «Amr3D Bridge Microphone». جهاز الإخراج هنا لازم يكون «Amr3D Bridge Mic Input»."
                 : cable ? "في أي برنامج اختار «CABLE Output» كمايك. جهاز الإخراج هنا لازم يكون «CABLE Input»."
                 : "ما فيش جهاز صوت وهمي. من غيره الصوت هيطلع على سماعتك بس ومش هيظهر كمايك. اضغط «تثبيت المايك الوهمي».";
             if ((own || cable) && !outVirtual) MicHint.Text += "\n⚠ جهاز الإخراج الحالي مش وهمي، فالصوت هيطلع من السماعات.";
@@ -169,6 +170,21 @@ public partial class MainWindow : Window
     }
 
     void DevRefresh_Click(object s, RoutedEventArgs e) => RefreshDevices();
+
+    bool _hideLoading;
+    void RefreshHide()
+    {
+        if (_b == null) { HidePanel.Visibility = Visibility.Collapsed; return; }
+        _hideLoading = true; HideChk.IsChecked = _b.HideOriginal; _hideLoading = false;
+        bool ok = HidHider.Available;
+        HideChk.IsEnabled = ok;
+        HideDl.Visibility = ok ? Visibility.Collapsed : Visibility.Visible;
+        HideText.Text = !ok ? "من غير HidHide الألعاب بتشوف الدراع الأصلي (PS4 أو موبايل بلوتوث) مع الـ Xbox 360 الافتراضي فبيتقرأ مرتين. ثبّت HidHide مرة واحدة (بعدها أعد تشغيل الكمبيوتر) وارجع هنا. دراع الواي فاي مش محتاجه."
+            : HidHider.HiddenCount > 0 ? $"شغال: {HidHider.HiddenCount} دراع أصلي مخفي عن الألعاب والجسر لسه شايفه."
+            : "جاهز. أي دراع أصلي في وضع التحويل هيتخفي لوحده. (دراع الواي فاي مش بيحتاج إخفاء)" + (HidHider.LastError != null ? "\nآخر خطأ: " + HidHider.LastError : "");
+    }
+    void Hide_Changed(object s, RoutedEventArgs e) { if (_hideLoading || _b == null) return; _b.HideOriginal = HideChk.IsChecked == true; }
+    void HideDl_Click(object s, RoutedEventArgs e) { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://github.com/nefarius/HidHide/releases") { UseShellExecute = true }); } catch { } }
 
     async void DrvInstall_Click(object s, RoutedEventArgs e)
     {

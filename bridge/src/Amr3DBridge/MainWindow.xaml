@@ -53,10 +53,19 @@
 
       <!-- لوحة اللاعبين -->
       <ScrollViewer x:Name="PlayersView" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+        <StackPanel>
+        <Border x:Name="HidePanel" CornerRadius="12" Padding="14,10" Margin="0,0,0,14" Background="#66222222" BorderThickness="1" BorderBrush="{StaticResource Edge}">
+          <StackPanel>
+            <CheckBox x:Name="HideChk" Content="إخفاء الدراع الأصلي عن الألعاب (يمنع القراءة المزدوجة)" Checked="Hide_Changed" Unchecked="Hide_Changed"/>
+            <TextBlock x:Name="HideText" Margin="0,6,0,0" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+            <Button x:Name="HideDl" Margin="0,8,0,0" HorizontalAlignment="Left" Padding="14,6" Content="تحميل HidHide" Click="HideDl_Click" Visibility="Collapsed"/>
+          </StackPanel>
+        </Border>
         <UniformGrid Columns="2">
           <local:PlayerCard x:Name="P0" Margin="0,0,8,16"/><local:PlayerCard x:Name="P1" Margin="8,0,0,16"/>
           <local:PlayerCard x:Name="P2" Margin="0,0,8,16"/><local:PlayerCard x:Name="P3" Margin="8,0,0,16"/>
         </UniformGrid>
+        </StackPanel>
       </ScrollViewer>
 
       <!-- لوحة المايك -->

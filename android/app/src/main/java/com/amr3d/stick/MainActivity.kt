@@ -107,7 +107,7 @@ class MainActivity : Activity(), HidController.Listener {
 
         wifiMode = prefs.getString("transport", "bt") == "wifi"
         hid = HidController(this, this).also { it.playerNumber = player }
-        wifi = WifiController(prefs, wifiListener).also { c -> c.setHost(prefs.getString("wifi_ip", null)) }
+        wifi = WifiController(this, prefs, wifiListener).also { c -> c.setHost(prefs.getString("wifi_ip", null)) }
         link = if (wifiMode) wifi else hid
         pad.onReport = { link.submit(it) }
         pad.onMenu = { showMenu() }

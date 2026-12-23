@@ -20,6 +20,7 @@ public sealed class WifiPad : IPad
     internal IPEndPoint Remote { get; set; }
     internal long LastSeen { get; set; }
     internal long LastAttachTry { get; set; }
+    internal int LastSeq { get; set; } = -1;
     internal bool Attached { get; set; }
     internal bool HasColor { get; private set; }
     internal Rgb Color => _color;

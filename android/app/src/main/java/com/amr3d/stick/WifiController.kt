@@ -1,6 +1,9 @@
 package com.amr3d.stick
 
+import android.content.Context
 import android.content.SharedPreferences
+import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.SystemClock
 import java.io.IOException
 import java.net.DatagramPacket
@@ -10,17 +13,19 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.util.Collections
 import java.util.Random
+import java.util.concurrent.locks.LockSupport
 
 /**
  * Sends the gamepad to Amr3DBridge on the PC over Wi-Fi (UDP, port 26760).
  *
  * Packets all start with "A3D" + type:
- *   1 phone -> PC : 4-byte client id + 9-byte report (same layout as the Bluetooth report, without report ID)
+ *   1 phone -> PC : 4-byte client id + 9-byte report (same layout as the Bluetooth report, without report ID) + 2-byte LE sequence (newer bridges drop duplicate/older packets)
  *   2 PC -> phone : R, G, B player colour, repeated twice a second (also the "connected" heartbeat)
  *   3 phone -> LAN broadcast : looking for a bridge
  *   4 PC -> phone : discovery reply + PC name
  */
 class WifiController(
+    private val context: Context,
     private val prefs: SharedPreferences,
     private val listener: HidController.Listener
 ) : Link {
@@ -34,6 +39,9 @@ class WifiController(
     @Volatile private var lastLightRx = 0L
     @Volatile private var latest: ByteArray = GamepadDescriptor.neutralReport()
     @Volatile private var dirty = true
+    @Volatile private var txThread: Thread? = null
+    private var wifiLock: WifiManager.WifiLock? = null
+    private var seq = Random().nextInt(65536)
     @Volatile private var lastState: HidController.State? = null
     @Volatile private var lastHost: String? = null
 
@@ -44,7 +52,10 @@ class WifiController(
     override fun start() {
         if (running) return
         val s = try {
-            DatagramSocket().apply { broadcast = true }
+            DatagramSocket().apply {
+                broadcast = true
+                try { trafficClass = 0xB8 } catch (_: Exception) { } // أولوية صوت/وقت حقيقي (WMM) على الراوتر
+            }
         } catch (_: Exception) {
             listener.onState(HidController.State.UNSUPPORTED, null)
             return
@@ -54,12 +65,16 @@ class WifiController(
         lastLightRx = 0L
         lastState = null
         Thread({ rxLoop(s) }, "wifi-rx").apply { isDaemon = true }.start()
-        Thread({ txLoop(s) }, "wifi-tx").apply { isDaemon = true }.start()
+        txThread = Thread({ txLoop(s) }, "wifi-tx").apply { isDaemon = true; priority = Thread.MAX_PRIORITY }.also { it.start() }
+        acquireWifiLock()
         publish()
     }
 
     override fun stop() {
         running = false
+        LockSupport.unpark(txThread)
+        txThread = null
+        releaseWifiLock()
         try {
             socket?.close()
         } catch (_: Exception) {
@@ -76,6 +91,22 @@ class WifiController(
     override fun submit(report: ByteArray) {
         latest = report
         dirty = true
+        LockSupport.unpark(txThread) // نصحّي حلقة الإرسال فورًا بدل ما نستنى الدورة الجاية
+    }
+
+    /** يمنع الراديو من توفير الطاقة (ده اللي بيعمل تقطيع وتأخير غير ثابت)؛ أضمن وضع زمن الاستجابة المنخفض في أندرويد 10+. */
+    private fun acquireWifiLock() {
+        try {
+            val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            val mode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else WifiManager.WIFI_MODE_FULL_HIGH_PERF
+            wifiLock = wm.createWifiLock(mode, "amr3d:pad").apply { setReferenceCounted(false); acquire() }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun releaseWifiLock() {
+        try { wifiLock?.takeIf { it.isHeld }?.release() } catch (_: Exception) { }
+        wifiLock = null
     }
 
     /** null (or blank) = find the PC automatically on the local network. */
@@ -92,6 +123,7 @@ class WifiController(
     private fun txLoop(s: DatagramSocket) {
         var lastSent = 0L
         var lastDiscover = 0L
+        var burst = 0
         while (running) {
             val now = SystemClock.elapsedRealtime()
             val connected = lastLightRx != 0L && now - lastLightRx < CONNECTED_MS
@@ -112,17 +144,19 @@ class WifiController(
             }
 
             val t = target
-            if (t != null && (dirty || now - lastSent >= 100)) {
-                dirty = false
+            if (t != null && (dirty || burst > 0 || now - lastSent >= 50)) {
+                if (dirty) {
+                    dirty = false
+                    seq = (seq + 1) and 0xFFFF // رقم جديد لكل تغيير فعلي؛ التكرار ياخد نفس الرقم فالجسر يتجاهله
+                    burst = 2                 // نكرر التغيير مرتين بعد كده: لو حزمة ضاعت التانية تعوّضها
+                } else if (burst > 0) {
+                    burst--
+                }
                 lastSent = now
                 sendReport(s, t)
             }
             publish(now)
-            try {
-                Thread.sleep(8)
-            } catch (_: InterruptedException) {
-                return
-            }
+            LockSupport.parkNanos(if (burst > 0) 3_000_000L else 8_000_000L)
         }
     }
 
@@ -164,10 +198,12 @@ class WifiController(
     // ---------------------------------------------------------------- helpers
 
     private fun sendReport(s: DatagramSocket, t: InetSocketAddress) {
-        val pkt = ByteArray(17)
+        val pkt = ByteArray(19)
         pkt[0] = 0x41; pkt[1] = 0x33; pkt[2] = 0x44; pkt[3] = 1
         System.arraycopy(clientId, 0, pkt, 4, 4)
         System.arraycopy(latest, 0, pkt, 8, GamepadDescriptor.REPORT_SIZE)
+        pkt[17] = (seq and 0xFF).toByte()
+        pkt[18] = ((seq shr 8) and 0xFF).toByte()
         try {
             s.send(DatagramPacket(pkt, pkt.size, t))
         } catch (_: IOException) {
