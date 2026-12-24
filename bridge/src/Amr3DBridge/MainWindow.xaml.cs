@@ -148,7 +148,7 @@ public partial class MainWindow : Window
 
     void Ns_Changed(object s, RoutedEventArgs e) { if (!_loading) _hub.Mic.Suppress = NsCheck.IsChecked == true; }
 
-    static readonly int[][] EqPresets = { new[] { 0, -3, 4, 4 }, new[] { 2, -1, 3, 2 }, new[] { 0, 0, 0, 0 } };
+    static readonly int[][] EqPresets = { new[] { -2, -6, 6, 4 }, new[] { 0, -3, 4, 4 }, new[] { 2, -1, 3, 2 }, new[] { 0, 0, 0, 0 } };
     void LoadEqUi()
     {
         EqChk.IsChecked = _hub.Mic.EqOn;

@@ -13,14 +13,15 @@ public sealed class MicEngine : IDisposable
 {
     public sealed record Dev(string Id, string Name);
     sealed class Cfg { public string? OutputId { get; set; } public bool Suppress { get; set; } = true; public int Strength { get; set; } = 100; public int GainDb { get; set; } public int Ver { get; set; }
-        public bool EqOn { get; set; } = true; public int EqBass { get; set; } public int EqWarm { get; set; } = -3; public int EqClar { get; set; } = 4; public int EqAir { get; set; } = 4; }
+        public bool EqOn { get; set; } = true; public int EqBass { get; set; } = -2; public int EqWarm { get; set; } = -6; public int EqClar { get; set; } = 6; public int EqAir { get; set; } = 4; }
     static readonly string CfgPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Amr3DBridge", "mic.json");
 
     readonly NoiseSuppressor _ns = new();
     readonly RnnoiseDenoiser? _rn;
     readonly Equalizer _eq = new();
     bool _eqOn = true;
-    int _eqBass, _eqWarm = -3, _eqClar = 4, _eqAir = 4;
+    int _eqBass = -2, _eqWarm = -6, _eqClar = 6, _eqAir = 4;
+    readonly float[] _prevIn = new float[NoiseSuppressor.Hop];
     float _gain = 1f;
     int _gainDb;
     readonly object _lock = new();
@@ -77,7 +78,7 @@ public sealed class MicEngine : IDisposable
                 _outputId = c.OutputId; _suppress = c.Suppress;
                 _strength = c.Ver < 2 ? 100 : Math.Clamp(c.Strength, 0, 100); // القوة الافتراضية القديمة كانت أضعف من اللازم
                 _gainDb = Math.Clamp(c.GainDb, -12, 30);
-                if (c.Ver >= 3) { _eqOn = c.EqOn; _eqBass = Math.Clamp(c.EqBass, -10, 10); _eqWarm = Math.Clamp(c.EqWarm, -10, 10); _eqClar = Math.Clamp(c.EqClar, -10, 10); _eqAir = Math.Clamp(c.EqAir, -10, 10); }
+                if (c.Ver >= 4) { _eqOn = c.EqOn; _eqBass = Math.Clamp(c.EqBass, -10, 10); _eqWarm = Math.Clamp(c.EqWarm, -10, 10); _eqClar = Math.Clamp(c.EqClar, -10, 10); _eqAir = Math.Clamp(c.EqAir, -10, 10); }
             }
         }
         catch { }
@@ -159,7 +160,10 @@ public sealed class MicEngine : IDisposable
                 {
                     _rn.Process(_hopIn, _hopOut);
                     float w = Math.Min(1f, _strength / 90f); // 90% فما فوق = عزل كامل
-                    if (w < 1f) for (int i = 0; i < NoiseSuppressor.Hop; i++) _hopOut[i] = _hopOut[i] * w + _hopIn[i] * (1 - w);
+                    // RNNoise بيتأخر 10ms (480 عيّنة). لو خلطنا الصوت الأصلي من غير تأخير بيطلع صدى فلتر (comb) = صوت «أنبوب».
+                    // فبنخلط مع الإطار السابق عشان يتطابق التوقيت.
+                    if (w < 1f) for (int i = 0; i < NoiseSuppressor.Hop; i++) _hopOut[i] = _hopOut[i] * w + _prevIn[i] * (1 - w);
+                    Array.Copy(_hopIn, _prevIn, NoiseSuppressor.Hop);
                 }
                 else _ns.Process(_hopIn, _hopOut);
                 Emit(_hopIn, _hopOut);
@@ -202,7 +206,7 @@ public sealed class MicEngine : IDisposable
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(CfgPath)!);
-            File.WriteAllText(CfgPath, JsonSerializer.Serialize(new Cfg { OutputId = _outputId, Suppress = _suppress, Strength = _strength, GainDb = _gainDb, Ver = 3, EqOn = _eqOn, EqBass = _eqBass, EqWarm = _eqWarm, EqClar = _eqClar, EqAir = _eqAir }));
+            File.WriteAllText(CfgPath, JsonSerializer.Serialize(new Cfg { OutputId = _outputId, Suppress = _suppress, Strength = _strength, GainDb = _gainDb, Ver = 4, EqOn = _eqOn, EqBass = _eqBass, EqWarm = _eqWarm, EqClar = _eqClar, EqAir = _eqAir }));
         }
         catch { }
     }

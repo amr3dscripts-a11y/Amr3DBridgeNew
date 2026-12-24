@@ -92,7 +92,8 @@
           <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
             <TextBlock Text="نمط جاهز" VerticalAlignment="Center" Margin="0,0,10,0"/>
             <ComboBox x:Name="EqPreset" Width="200" SelectionChanged="EqPreset_Changed">
-              <ComboBoxItem Content="وضوح HD (الافتراضي)"/>
+              <ComboBoxItem Content="وضوح قوي (يشيل صوت الأنبوب) - الافتراضي"/>
+              <ComboBoxItem Content="وضوح HD (خفيف)"/>
               <ComboBoxItem Content="بودكاست دافئ"/>
               <ComboBoxItem Content="بدون تعديل (مسطّح)"/>
             </ComboBox>

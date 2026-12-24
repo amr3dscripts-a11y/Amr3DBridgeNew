@@ -2,7 +2,7 @@ namespace Amr3DBridge.Core;
 
 /// <summary>
 /// معادل صوت للمايك (بعد عزل الضوضاء): فلتر قطع للترددات المنخفضة 80Hz + أربع نطاقات
-/// (باص، دفء/وضوح الجسم، وضوح الكلام، هواء/تفاصيل). معادلات RBJ، 48kHz أحادي.
+/// (باص 180Hz، دفء 450Hz، وضوح 3.2kHz، هواء 8kHz). معادلات RBJ، 48kHz أحادي.
 /// </summary>
 public sealed class Equalizer
 {
@@ -54,7 +54,7 @@ public sealed class Equalizer
     {
         _hp.HighPass(80, 0.707, Rate);
         _bass.LowShelf(180, bass, 0.707, Rate);
-        _warm.Peak(350, warm, 0.9, Rate);
+        _warm.Peak(450, warm, 0.6, Rate); // منطقة «الأنبوب/العلبة»: عريضة عشان تقص 250-900Hz
         _clar.Peak(3200, clarity, 0.9, Rate);
         _air.HighShelf(8000, air, 0.707, Rate);
     }
